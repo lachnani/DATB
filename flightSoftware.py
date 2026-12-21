@@ -12,6 +12,9 @@ from dynamics import orbit as orb
 from kinematics import kinematicsUtils as uKin
 from navigation import estimator
 from navigation import kalmanFilter
+from mathematics import mathematicsUtils as mu 
+from control import posVelCtrl as pvc
+from control import elCtrl as elc
 
 class Main:
     
@@ -311,12 +314,15 @@ class Guidance:
             self,
             tJ2000):
         
+        # Initialize Time
         self.tJ2000 = tJ2000
         
+        # Set default DCMs
         self.dcmRic2Los = np.zeros((3,3))
         self.dcmInr2Los = np.zeros((3,3))   
     
     def attitudeGuidance(self, relPosRectRic, dcmInr2Ric):
+        # Determine LOS frame
         uKin.dcmRic2Los(relPosRectRic, self.dcmRic2Los)
         self.dcmInr2Los = np.matmul(self.dcmRic2Los, dcmInr2Ric)        
     
@@ -326,6 +332,98 @@ class Control:
             self,
             tJ2000):
         
+        # Initialize time
         self.tJ2000 = tJ2000
         
+        # Set default acceleration vectors
+        self.aCtrlInRic = np.zeros((3,))
         self.aCtrlInEci = np.zeros((3,))
+        
+        # Set default control mode and type
+        self.ctrlMode = 'NONE'
+        self.ctrlType = 'PD'
+        
+        # Set default command mode
+        self.cmdMode = 'CONTINUOUS'
+
+    def setFeedbackCtrlLaw(self, 
+                           ctrlMode,
+                           ctrlType,
+                           params):
+        
+        # Set control mode and type
+        self.ctrlMode = ctrlMode
+        self.ctrlType = ctrlType
+        
+        # Set feedback control law depending upon mode and tpe
+        if self.ctrlMode == 'POSVEL':
+            # Pos/Vel control
+            if self.ctrlType == 'PD':
+                # Pos/Vel PD
+                self.fbc = pvc.pd(params["Kp"], params["Kd"])
+                
+            elif self.ctrlType == 'LQR':
+                # Pos/Vel LQR
+                self.fbc = pvc.lqr(
+                    params["A"], params["B"], 
+                    params["Q"], params["R"])
+                
+            elif self.ctrlType == 'SMC':
+                # Pos/Vel SMC
+                self.fbc = pvc.smc(
+                    params["f"],
+                    params["K"],
+                    params["k"], params["a"], params["d"], params["b0"],
+                    params["e"])
+            
+        elif self.ctrlMode == 'EL':
+            # Element based control
+            if self.ctrlType == 'LQR':
+                # Element LQR
+                self.fbc = elc.lqr(
+                    params["A"], params["B"], 
+                    params["Q"], params["R"])
+                
+            elif self.ctrlType == 'PSEUDOINV':
+                # Element Pseudo-inverse
+                self.fbc = elc.pseudoInverse(params["B"], params["K"])                
+                
+    def feedback(self, nav, guid):
+        
+        # Zero acceleration vector
+        self.aFbInRic = np.zeros((3,))
+        self.aFbInEci = np.zeros((3,))
+        
+        # Check the controller mode            
+        if self.ctrlMode == 'POSVEL':
+            # Compute position and velocity control
+            self.aFbInRic = self.fbc.controlLaw(guid.relPosGuidErr,
+                                                 guid.relVelGuidErr)
+        elif self.ctrlMode == 'EL':
+            # Compute element based control
+            self.aFbInRic = self.fbc.controlLaw(guid.relElGuidErr)
+            
+        # Rotate to inertial frame
+        self.aFbInEci = mu.rotateVec(nav.dcmInr2Ric.T, self.aFbInRic)
+        
+        # If the commanding mode is set to impulsive, check the pulse counter.
+        # If it is zero, execute the entire pulse period's worth of 
+        # acceleration this cycle. Otherwise, decrement the counter
+        if self.cmdMode == 'IMPULSIVE':
+            if self.pulseCntr == 0:
+                # Set the accelerations equal to what they would be for a zero-
+                # order hold
+                self.aFbInRic = self.aFbInRic * self.cycPerPulse
+                self.aFbInEci = self.aFbInEci * self.cycPerPulse
+                self.pulseCntr = self.cycPerPulse
+            else:
+                # Zero the acceleration and decrement the counter
+                self.aFbInRic = np.zeros((3,))
+                self.aFbInEci = np.zeros((3,))
+                self.pulseCntr = self.pulseCntr - 1
+        
+                
+    
+        
+    
+        
