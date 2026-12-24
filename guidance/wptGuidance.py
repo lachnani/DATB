@@ -5,9 +5,13 @@ Created on Fri Jan 16 17:22:01 2026
 @author: Hakim Lachnani
 """
 
-from guidance import linearizedModels as lm
+
 import numpy as np
 from numpy import linalg as la
+import cvxpy as cp
+
+from guidance import linearizedModels as lm
+
 
 def twoImpulseBurn(stm, r0, v0, rf, vf):
     """
@@ -171,9 +175,7 @@ def wptBurnTable(stmClass, wptTbl, t0, r0, v0, lastAction = 'IDLE'):
     elif lastAction == 'STOP':
         burnTable[:,-1] = -vProp
         
-    return np.insert(wptTbl.t, 0, t0, axis=0), burnTable
-    
-    
+    return np.insert(wptTbl.t, 0, t0, axis=0), burnTable  
     
 def splitStm(stm):
     """
@@ -199,3 +201,96 @@ def splitStm(stm):
                        (stm[5,2],stm[5,5])))
     
     return Phi_IP, Phi_OP
+
+def directBurn(dt, r0, v0, rf):
+    """
+    Computes burn to directly target relative position assuming 'particle-in-
+    space' dynamics.
+
+    Parameters
+    ----------
+    dt : delta time in RIC
+    r0 : initial relative position in RIC.
+    v0 : initial relative velocity in RIC.
+    rf : final relative position in RIC.
+
+    Returns
+    -------
+    dv0 : initial delta-v in RIC.
+    """
+    
+    return (rf - r0)/dt - v0
+
+def multiImplulseBurn(stmModel, t0, r0, v0, tf, rf, nBurn, dvMax = None):
+    """
+    Computes fuel-optimal series of burns for targeting a waypoint. Uses convex
+    second-order cone problem (SOCP) programming for rapid convergence.
+    
+    Based on Connerney et. al, "In-Space Inspection Maneuver Analysis Using
+    Trajectory Optimization" (2021)
+
+    Parameters
+    ----------
+    stmModel : linearized model encoding state transition matrix.
+    t0 : initial time.
+    r0 : initial relative position in RIC.
+    v0 : initial relative velocity in RIC.
+    tf : final time.
+    rf : final relative position in RIC.
+    nBurns : number of burns including boundaries (should be at least 3).
+    dvMax : Max DV for burns.
+
+    Returns
+    -------
+    tBurn: burn times.
+    dv : burn array.
+    x : state array.
+    dvTot : total DV for burn sequence.
+    """
+    
+    # Initial and Final States
+    x0 = np.array([r0,v0])
+    xf = np.array([rf,np.zeros(3,)])
+    
+    # Construct burn times
+    tBurn = np.linspace(t0, tf, nBurn)
+    
+    # Number of propagation epochs
+    N = nBurn - 1
+    
+    # Impulsive control input matrix: dv is added to velocity before propagation
+    B = np.vstack([np.zeros((3, 3)), np.eye(3)])
+    
+    # Optimization variables
+    x = cp.Variable((6, nBurn))  # States at each epoch
+    dv = cp.Variable((3, nBurn))  # Impulsive delta-v vectors
+    gamma = cp.Variable(nBurn)  # SOCP slack variables for ||dv_k||_2
+    
+    constraints = [x[:, 0] == x0]
+    
+    # Propagate dynamics across each interval between allowed burn times 
+    for k in range(N):
+        Phi_k = stmModel.Phi(tBurn[k], tBurn[k+1])
+        # Apply burn dv[:, k] immediately at epochs[k], then propagate by dt
+        constraints.append(x[:, k + 1] == Phi_k @ (x[:, k] + B @ dv[:, k]))
+        
+    # Enforce terminal boundary condition (accounting for optional arrival burn)
+    constraints.append(x[:, N] == xf)
+    
+    # Second-Order Cone (SOC) constraints: ||dv_k||_2 <= gamma_k
+    for k in range(nBurn):
+        constraints.append(cp.norm2(dv[:, k]) <= gamma[k])
+        if dvMax is not None:
+            constraints.append(gamma[k] <= dvMax)
+    
+    # Objective: Minimize total delta-v (L2-norm sum)
+    objective = cp.Minimize(cp.sum(gamma))
+    problem = cp.Problem(objective, constraints)
+
+    # Solve using a fast interior-point conic solver (CLARABEL or ECOS)
+    problem.solve(solver=cp.CLARABEL)
+
+    if problem.status not in [cp.OPTIMAL, cp.OPTIMAL_INACCURATE]:
+        return tBurn, np.zeros((3, nBurn)), np.zeros((6, N + 1)), np.inf
+
+    return  tBurn, dv.value, x.value, float(problem.value)
