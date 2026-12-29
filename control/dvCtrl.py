@@ -6,17 +6,17 @@ Created on Tue Dec 29 09:53:00 2026
 """
 
 import numpy as np
-from numpy import linalg as la
+from mathematics import mathematicsUtils as mu
 
-def limitAcc(dv, accLim, tCyc, cycPerCtrl):
+def limitDv(dv, accMax, tCyc, cycPerCtrl):
     """
-    Returns a limited acceleration given a DV command
+    Returns a limited acceleration given a DV command.
 
     Parameters
     ----------
     dv : 3, double
         Delta-V vector.
-    accLim : double
+    accMax : double
         acceleration limit.
     tCyc : int
         cycle time.
@@ -33,26 +33,36 @@ def limitAcc(dv, accLim, tCyc, cycPerCtrl):
     """    
     # Check whether acceleration can be achieved with an impulsive burn
     acc = dv/tCyc
-    if la.norm(acc) <= accLim:
+    accDir, accMag = mu.unitVec(acc)
+    if accMag <= accMax:
         # Yes, perform single cycle burn
         return acc, 1
     else:
         # No, spread burn out.
-        # Check whether acceleration can be achieved over the entire control
-        # cycle
-        acc = dv/tCyc/cycPerCtrl
-        accMag = la.norm(acc)
-        if accMag > accLim:
-            # The acceleration limit is too low to perform this burn
-            # Do the best we can
-            return accLim*acc/accMag, cycPerCtrl
-        else:
-            # The burn can be performed, but must be spread over some number of 
-            # cycles
-            cycDv = np.ceil(dv/tCyc/accMag)
-            acc = dv/tCyc/cycDv
-            return acc, cycDv
+        # Check the number of cycles assuming the max acceleration.
+        cycDv = np.ceil(accMag/accMax)
+        acc = dv/tCyc/cycDv
+        return acc, cycDv
+    
+def accFrame(acc, frame, dcmInr2Ric):
+    """
+    Returns ric and inertial accelerations given a frame.
+    
+    """
+    if frame != 'INR':
+        return mu.rotateVec(dcmInr2Ric, acc), acc
+    else:
+        return acc, mu.rotateVec(dcmInr2Ric.T, acc)            
             
+def limitAcc(acc, accMin, accMax):
+    """
+    Bounds acceleration to a range. Drops to zero if below minimum.
     
-    
+    """
+    accDir, accMag = mu.unitVec(acc)
+    if accMag > accMax:
+        return accMax*accDir
+    elif accMag < accMin:
+        return np.zeros(3,)
+
 

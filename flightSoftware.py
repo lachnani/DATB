@@ -7,26 +7,28 @@ Created on Sat Oct  3 11:01:08 2026
 
 import numpy as np
 from numpy import linalg as la
-from dynamics import dynamicsUtils as uDyn
+from dynamics import dynamicsUtils as du
 from dynamics import orbit as orb
-from kinematics import kinematicsUtils as uKin
+from kinematics import kinematicsUtils as ku
 from navigation import estimator
 from navigation import kalmanFilter
 from mathematics import mathematicsUtils as mu 
 from control import posVelCtrl as pvc
 from control import elCtrl as elc
+from control import dvCtrl as dvc
 
 class Main:
     
     def __init__(
             self,
-            tJ2000, dt, # Common parameters
-            bufferDepth # Navigation parameters
+            tJ2000, fswCycleTime, # Common parameters
+            bufferDepth = 1, # Navigation parameters
+            fswCycPerCtrlCyc = 1 # Control parameters
             ):
         
         # Initialize Time
         self.tJ2000 = tJ2000
-        self.dt = dt
+        self.fswCycleTime = fswCycleTime
         
         # Initialize Navigation Struct
         self.nav = Navigation(self.tJ2000, bufferDepth)
@@ -35,29 +37,28 @@ class Main:
         self.guid = Guidance(self.tJ2000)
         
         # Initialize Control Struct
-        self.ctrl = Control(self.tJ2000)        
+        self.ctrl = Control(self.tJ2000, fswCycleTime, fswCycPerCtrlCyc)        
         
     def cycle(self, 
               dcmInr2Los, measAvailable = False, meas = np.zeros((4,)), measType = "anglesRange"):
         
         # Propagate time
-        self.tJ2000 = self.tJ2000 + self.dt
+        self.tJ2000 = self.tJ2000 + self.fswCycleTime
         
         # Navigation
         self.nav.attitudeDetermination(dcmInr2Los)
         if self.nav.fltrInit == True:
-            self.nav.propagate(self.dt, self.ctrl.aCtrlInEci)
+            self.nav.propagate(self.fswCycleTime, self.ctrl.aCtrlInEci)
             if measAvailable == True:
                 self.nav.update(meas, measType)
             self.nav.runChecks()
             self.nav.sync()
         
         # Guidance
-        self.guid.attitudeGuidance(self.nav.relPosRectRic, self.nav.dcmInr2Ric)
+        self.guid.cycle(self.tJ2000, self.nav)
         
         # Control
-        
-    
+        self.ctrl.cycle(self.tJ2000, self.nav, self.guid)
         
     
 class Navigation:   
@@ -268,40 +269,40 @@ class Navigation:
         self.chiefVelInr = self.fltr.chiefVelInr 
         
         # Deputy and Chief orbit elements
-        uKin.rv2ee(self.mu, self.deputyPosInr, self.deputyVelInr, self.deputyEqEl)
-        uKin.rv2oe(self.mu, self.deputyPosInr, self.deputyVelInr, self.deputyOrbEl)
-        uKin.rv2ee(self.mu, self.chiefPosInr, self.chiefVelInr, self.chiefEqEl)
-        uKin.rv2oe(self.mu, self.chiefPosInr, self.chiefVelInr, self.chiefOrbEl)
+        ku.rv2ee(self.mu, self.deputyPosInr, self.deputyVelInr, self.deputyEqEl)
+        ku.rv2oe(self.mu, self.deputyPosInr, self.deputyVelInr, self.deputyOrbEl)
+        ku.rv2ee(self.mu, self.chiefPosInr, self.chiefVelInr, self.chiefEqEl)
+        ku.rv2oe(self.mu, self.chiefPosInr, self.chiefVelInr, self.chiefOrbEl)
         
         # Mean Motion 
-        self.deputyMeanMotion = uKin.meanMotion(self.mu, self.deputyOrbEl[0])
-        self.chiefMeanMotion = uKin.meanMotion(self.mu, self.chiefOrbEl[0]) 
+        self.deputyMeanMotion = ku.meanMotion(self.mu, self.deputyOrbEl[0])
+        self.chiefMeanMotion = ku.meanMotion(self.mu, self.chiefOrbEl[0]) 
             
         # Semimajor Axis variance
-        self.deputySmaVar = uKin.smaVariance(self.mu, self.deputyPosInr, self.deputyVelInr, self.deputyOrbEl[0], self.fltr.deputyCovInr)
-        self.chiefSmaVar = uKin.smaVariance(self.mu, self.chiefPosInr, self.chiefVelInr, self.chiefOrbEl[0], self.fltr.chiefCovInr)
+        self.deputySmaVar = ku.smaVariance(self.mu, self.deputyPosInr, self.deputyVelInr, self.deputyOrbEl[0], self.fltr.deputyCovInr)
+        self.chiefSmaVar = ku.smaVariance(self.mu, self.chiefPosInr, self.chiefVelInr, self.chiefOrbEl[0], self.fltr.chiefCovInr)
     
         # Eclipse status
-        self.deputyInEclipse = uDyn.eclipse(self.deputyPosInr, self.fltr.sun.rUnit)
-        self.chiefInEclipse = uDyn.eclipse(self.chiefPosInr, self.fltr.sun.rUnit)
+        self.deputyInEclipse = du.eclipse(self.deputyPosInr, self.fltr.sun.rUnit)
+        self.chiefInEclipse = du.eclipse(self.chiefPosInr, self.fltr.sun.rUnit)
         
         # Convert relative states
-        uKin.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
-        uKin.rectRic2curvRic(self.chiefPosInr, self.chiefVelInr, self.relPosRectRic, self.relVelRectRic, self.relPosCurvRic, self.relVelCurvRic)
+        ku.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
+        ku.rectRic2curvRic(self.chiefPosInr, self.chiefVelInr, self.relPosRectRic, self.relVelRectRic, self.relPosCurvRic, self.relVelCurvRic)
         # TODO: Fix to wrap angles appropriately...
         self.diffOrbEl = self.deputyOrbEl - self.chiefOrbEl
         self.diffEqEl = self.deputyEqEl - self.chiefEqEl
-        uKin.oe2roe(self.chiefOrbEl, self.deputyOrbEl, self.relOrbEl)
-        uKin.ric2clroe(self.relPosRectRic, self.relVelRectRic, self.chiefMeanMotion, 0, self.rectClroe)
-        uKin.ric2clroe(self.relPosCurvRic, self.relVelCurvRic, self.chiefMeanMotion, 0, self.curvClroe)
+        ku.oe2roe(self.chiefOrbEl, self.deputyOrbEl, self.relOrbEl)
+        ku.ric2clroe(self.relPosRectRic, self.relVelRectRic, self.chiefMeanMotion, 0, self.rectClroe)
+        ku.ric2clroe(self.relPosCurvRic, self.relVelCurvRic, self.chiefMeanMotion, 0, self.curvClroe)
         
         # Frames
-        uKin.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
+        ku.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
             
         # Compute Environment Parameters
         self.losEarthAng, self.losMoonAng, self.losSunAng = \
-            uKin.envAngles(self.chiefPosInr, self.deputyPosInr, self.fltr.moon.r, self.fltr.sun.r)
-        self.visibilityAng = uKin.visibilityAngle(self.chiefPosInr, self.deputyPosInr, self.fltr.sun.r)
+            ku.envAngles(self.chiefPosInr, self.deputyPosInr, self.fltr.moon.r, self.fltr.sun.r)
+        self.visibilityAng = ku.visibilityAngle(self.chiefPosInr, self.deputyPosInr, self.fltr.sun.r)
           
         # Compute measurement parameters
         self.rng = la.norm(self.relPosRectRic)
@@ -344,7 +345,7 @@ class Guidance:
     
     def attitudeGuidance(self, relPosRectRic, dcmInr2Ric):
         # Determine LOS frame
-        uKin.dcmRic2Los(relPosRectRic, self.dcmRic2Los)
+        ku.dcmRic2Los(relPosRectRic, self.dcmRic2Los)
         self.dcmInr2Los = np.matmul(self.dcmRic2Los, dcmInr2Ric)  
         
     def translationalGuidance(self, nav):
@@ -417,21 +418,24 @@ class Control:
     
     def __init__(
             self,
-            tJ2000, tCyc, cycPerPulse, accLim):
+            tJ2000, fswCycleTime, fswCycPerCtrlCyc):
         
         # Initialize time
         self.tJ2000 = tJ2000
         
         # Define cycle time and control period
-        self.cycleTime   = tCyc
-        self.cycPerPulse = cycPerPulse
+        self.fswCycleTime     = fswCycleTime
+        self.fswCycPerCtrlCyc = fswCycPerCtrlCyc
         
-        # Set the acceleration limit
-        self.accLim = accLim
+        # Initialize the control cycle counters and flags
+        self.ctrlCntr = 0
+        self.dvInProgress = False
+        
+        # Set the acceleration limits
+        self.setAccLims()
         
         # Set default acceleration vectors
-        self.aCtrlInRic = np.zeros((3,))
-        self.aCtrlInEci = np.zeros((3,))
+        self.zeroControl()
         
         # Set default control mode and type
         self.ctrlMode = 'IDLE'
@@ -448,19 +452,73 @@ class Control:
         # Update time
         self.tJ2000 = tJ2000
         
-        # Check for guidance DV this cycle
-        if guid.guidDv == True:
-            # Execute the DV requested by the guidance task
-            self.dv = guid.dv
+        # Only perform control if the mode is not idle
+        if self.ctrlMode != 'IDLE':
+            # Set control to active
+            self.ctrlActive = True
+            # Check for guidance DV this cycle
+            if guid.guidDv == True:
+                # Execute the DV requested by the guidance task.
+                # This overwrites other feedback control
+                self.dvInProgress = True
+                accDv, self.ctrlCntr = dvc.limitDv(
+                    guid.dv, self.accMax, self.fswCycleTime, self.fswCycPerCtrlCyc)
+                self.aFfInRic, aFfInEci = dvc.accFrame(accDv, guid.guidFrame, nav.dcmInr2Ric)
+                self.aFbInRic   = np.zeros(3,)
+                self.aFbInEci   = np.zeros(3,)
+                self.decrementCounter()
+                
+            elif self.dvInProgress is True and self.ctrlCntr > 0:
+                # Continue burn which is executing
+                self.decrementCounter()
+    
+            else:
+                # Cleanup any DV burn flags if needed
+                if self.dvInProgress is True:
+                    self.dvInProgress = False
+                    self.aFfInRic     = np.zeros(3,)
+                    self.aFfInEci     = np.zeros(3,)
+                    
+                # If the counter has reached zero, execute control
+                if self.ctrlCntr < 1:
+                    # Execute feedback control and reset the counter
+                    self.feedback(nav, guid)
+                    self.decrementCounter()
+                    
+            # Sum the control efforts
+            self.sumControl()
+            
+            # Limit the control
+            self.limitControl()
         else:
-            # Execute feedback control
-            self.dv = np.zeros(3,)
+            # Set control to inactive
+            self.ctrlActive = False
+            self.zeroControl()
         
     def syncToGuidance(self, guid):
-        # Update modes to sync to guidance
+        if self.guidActive is False:
+            self.ctrlMode = 'IDLE'
         self.ctrlStates = guid.guidStates
+        self.ctrlFrame  = guid.guidFrame
         
+    def decrementCounter(self):
+        self.ctrlCntr = self.ctrlCntr - 1
 
+    def zeroControl(self):
+        self.aFfInRic   = np.zeros(3,)
+        self.aFfInEci   = np.zeros(3,)
+        self.aFbInRic   = np.zeros(3,)
+        self.aFbInEci   = np.zeros(3,)
+        self.aCtrlInRic = np.zeros(3,)
+        self.aCtrlInEci = np.zeros(3,)
+        
+    def sumControl(self):
+        self.aCtrlInRic = self.aFfInRic + self.aFbInRic
+        self.aCtrlInEci = self.aFfInEci + self.aFbInEci
+
+    def limitControl(self):
+        self.aCtrlInRic = dvc.limitAcc(self.aCtrlInRic, self.accMin, self.accMax)
+        self.aCtrlInEci = dvc.limitAcc(self.aCtrlInEci, self.accMin, self.accMax)
 
     def setFeedbackCtrlLaw(self, 
                            ctrlStates,
@@ -504,12 +562,6 @@ class Control:
                 # Element Pseudo-inverse
                 self.fbc = elc.pseudoInverse(params["B"], params["K"])    
                 
-    def feedforward(self, dv, frame = 'RECT'):       
-        # Compute the feedforward acceleration needed to achieve the DV
-        self.aFfInRic = dv/self.cycleTime
-        # TODO: Need a DV control function that returns accel for number of 
-        # cycles...
-                
     def feedback(self, nav, guid):
         
         # Zero acceleration vector
@@ -532,19 +584,14 @@ class Control:
         # If it is zero, execute the entire pulse period's worth of 
         # acceleration this cycle. Otherwise, decrement the counter
         if self.cmdMode == 'IMPULSIVE':
-            if self.pulseCntr == 0:
-                # Set the accelerations equal to what they would be for a zero-
-                # order hold
-                self.aFbInRic = self.aFbInRic * self.cycPerPulse
-                self.aFbInEci = self.aFbInEci * self.cycPerPulse
-                self.pulseCntr = self.cycPerPulse
-            else:
-                # Zero the acceleration and decrement the counter
-                self.aFbInRic = np.zeros((3,))
-                self.aFbInEci = np.zeros((3,))
-                self.pulseCntr = self.pulseCntr - 1
+            # Set the accelerations equal to what they would be for a zero-
+            # order hold
+            self.aFbInRic = self.aFbInRic * self.fswCycPerCtrlCyc
+            self.aFbInEci = self.aFbInEci * self.fswCycPerCtrlCyc
         
-                
+    def setAccLims(self, accMin = 0.0, accMax = np.inf):
+        self.accMin = accMin
+        self.accMax = accMax
     
         
     
