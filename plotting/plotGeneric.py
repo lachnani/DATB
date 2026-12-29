@@ -7,7 +7,6 @@ Created on Sun Mar 23 22:04:28 2025
 
 import matplotlib.pyplot as plt
     
-    
 # Line Labels
 line_vec = ['X','Y','Z']
 line_ric = ['R','I','C']

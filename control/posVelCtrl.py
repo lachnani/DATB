@@ -6,6 +6,7 @@ Created on Sat Jun 20 08:43:04 2026
 """
 
 import numpy as np
+from scipy.linalg import solve_continuous_are, solve
 
 """
 Pos/Vel control drives the relative RIC state to the guidance trajectory. 
@@ -54,7 +55,16 @@ class lqr:
         self.configure(A, B, Q, R)
         
     def configure(self, A, B, Q, R):
-        self.K = 0
+        # 1. Solve the Continuous-Time Algebraic Riccati Equation for P
+        P = solve_continuous_are(A, B, Q, R)
+        
+        # 2. Compute optimal gain K = R^-1 B^T P (using solve instead of explicit inv)
+        self.K = solve(R, B.T @ P)
+        
+        # 3. Verify closed-loop eigenvalues (all real parts should be < 0)
+        closed_loop_poles = np.linalg.eigvals(A - B @ self.K)
+        if any(closed_loop_poles) >= 0:
+            raise ValueError("LQR Controller misconfigured!")
         
     def controlLaw(self, dr, dv):
         return -self.K@np.concatenate([dr,dv])

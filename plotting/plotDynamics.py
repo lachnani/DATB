@@ -591,20 +591,25 @@ def RoePhase_Plot(log, path, tag):
     fig_roePhase_plt = plt.figure()
     plt.suptitle("ROE Phase")
     
-    ax1 = plt.subplot(1,2,1)
-    de = ax1.plot(log.roe[2,:], log.roe[3,:], color='r')[0]
-    deEnd = ax1.scatter(log.roe[2,log.i], log.roe[3,log.i], color='r')
-    ax1.set_xlabel(r"$\delta$$e_x$")
-    ax1.set_ylabel(r"$\delta$$e_y$")
-    # ax1.set_aspect('equal', adjustable='datalim')
+    ax = plt.subplot(1,3,1)
+    ax.plot(log.roe[1,:], log.roe[0,:], color='r')[0]
+    ax.scatter(log.roe[1,log.i], log.roe[0,log.i], color='r')
+    ax.set_xlabel(r"$\delta\lambda$")
+    ax.set_ylabel(r"$\delta$a")
     plt.grid()
     
-    ax2 = plt.subplot(1,2,2)
-    de = ax2.plot(log.roe[4,:], log.roe[5,:], color='r')[0]
-    deEnd = ax2.scatter(log.roe[4,log.i], log.roe[5,log.i], color='r')
-    ax2.set_xlabel(r"$\delta$$i_x$")
-    ax2.set_ylabel(r"$\delta$$i_y$")
-    # ax2.set_aspect('equal', adjustable='datalim')
+    ax = plt.subplot(1,3,2)
+    ax.plot(log.roe[2,:], log.roe[3,:], color='r')[0]
+    ax.scatter(log.roe[2,log.i], log.roe[3,log.i], color='r')
+    ax.set_xlabel(r"$\delta$$e_x$")
+    ax.set_ylabel(r"$\delta$$e_y$")
+    plt.grid()
+    
+    ax = plt.subplot(1,3,3)
+    ax.plot(log.roe[4,:], log.roe[5,:], color='r')[0]
+    ax.scatter(log.roe[4,log.i], log.roe[5,log.i], color='r')
+    ax.set_xlabel(r"$\delta$$i_x$")
+    ax.set_ylabel(r"$\delta$$i_y$")
     plt.grid()
     
     fig_roePhase_plt.tight_layout()

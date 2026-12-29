@@ -10,8 +10,8 @@ from numpy import linalg as la
 from dynamics import dynamicsUtils as uDyn
 from kinematics import kinematicsUtils as uKin
 from dynamics import ephemerides as eph
-import measurements
-import kalmanFilter as kf
+from navigation import measurements
+from navigation import kalmanFilter as kf
 from mathematics import mathematicsUtils as uMath
 
         
