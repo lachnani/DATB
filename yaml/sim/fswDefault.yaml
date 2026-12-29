@@ -22,6 +22,7 @@ fsw:
   measDt: 600.0
   firstMeasT: 21600.0
   initErr: True
+  fswCycPerCtrlCyc: 10
 formation:
   relStates: True
   environments: True

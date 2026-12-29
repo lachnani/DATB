@@ -403,15 +403,21 @@ class Guidance:
         self.relVelErr = relVelNav - self.relVel
         
     def setDesiredFormation(self, frmDes, states, frame = 'RECT'):
+        # Set mode to formation maintenance
+        self.guidMode = 'FORMATION_MAINTENANCE'
         # Set guidance states and frame
         self.guidStates = states
         self.guidFrame  = frame
         self.frmDes = frmDes
         
     def setDesiredPosition(self, relPosDes, frame = 'RECT'):
+        # Set mode to position maintenance
+        self.guidMode = 'POSITION_MAINTENANCE'
         # Set the guidance states and frame
+        self.guidStates = 'POSVEL'
         self.guidFrame = frame
         self.relPosDes = relPosDes
+        
         
     
 class Control:
@@ -453,9 +459,11 @@ class Control:
         self.tJ2000 = tJ2000
         
         # Only perform control if the mode is not idle
-        if self.ctrlMode != 'IDLE':
+        if self.ctrlMode != 'IDLE' and guid.guidActive:
             # Set control to active
             self.ctrlActive = True
+            # Sync to guidance
+            self.syncToGuidance(guid)
             # Check for guidance DV this cycle
             if guid.guidDv == True:
                 # Execute the DV requested by the guidance task.

@@ -29,6 +29,28 @@ def loadFile(promptStr = ''):
             return yaml.safe_load(stream), file
         except yaml.YAMLError as exc:
             print(exc)
+            
+def unpackFrm(frm, stateType, frame):
+    if stateType.upper() == 'CLROE' and frame.upper() == 'RECT':
+        return frm.rectClroe
+    elif stateType.upper() == 'CLROE' and frame.upper() == 'CURV':
+        return frm.curvClroe
+    elif stateType.upper() == 'DOE':
+        return frm.doe
+    elif stateType.upper() == 'DEE':
+        return frm.dee
+    elif stateType.upper() == 'ROE':
+        return frm.roe
+    else:
+        raise ValueError("Invalid formation type; unable to unpack!")
+        
+def unpackPos(frm, frame):
+    if frame.upper() == 'RECT':
+        return frm.relPosRectRic
+    elif frame.upper() == 'CURV':
+        return frm.relPosCurvRic
+    else:
+        raise ValueError("Invalid frame type; unable to unpack!")
 
 def unpackClroe(stateDict):
     return np.array([
@@ -184,7 +206,8 @@ def parseFlightSoftwareInit(epoch, yaml):
             
     return flightSoftware.Main(
         epoch, yaml['dt'], 
-        yaml['bufferDepth'])
+        yaml['bufferDepth'],
+        yaml['fswCycPerCtrlCyc'])
 
 def parseFlightSoftware(frm, fsw, yaml, 
                         initErr = False,
@@ -250,8 +273,31 @@ def parseFlightSoftware(frm, fsw, yaml,
         fsw.nav.sync()
         
     # Guidance
-    fsw.guid.attitudeGuidance(fsw.nav.relPosRectRic, fsw.nav.dcmInr2Ric)
+    guid = yaml['guidance']
+    if guid['status'] == True:
+        # Initialize guidance with current formation
+        if guid['mode'].upper() == 'FORMATION_MAINTENANCE':
+            fsw.guid.setDesiredFormation(
+                unpackFrm(frm,guid['stateType'],guid['frame']), 
+                guid['stateType'], 
+                guid['frame'])
+        elif guid['mode'].upper() == 'POSITION_MAINTENANCE':
+            fsw.guid.setDesiredPosition(
+                unpackPos(frm,guid['frame']),
+                guid['frame'])
+    fsw.guid.cycle(fsw.tJ2000, fsw.nav)
     
     # Control
+    ctrl = yaml['control']
+    if ctrl['status'] == True:
+        # Set the pos/vel and element-based feedback control laws
+        fsw.ctrl.setFeedbackCtrlLaw(
+            'POSVEL', 
+            ctrl['posvel']['type'], 
+            ctrl['posvel']['params'])
+        fsw.ctrl.setFeedbackCtrlLaw(
+            guid['stateType'], 
+            ctrl['el']['type'], 
+            ctrl['el']['params'])    
     
     return fsw
