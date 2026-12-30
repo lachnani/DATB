@@ -119,7 +119,7 @@ class DualInertialFilter:
         self.rng = la.norm(self.relPosRectRic)
         self.rngRate = np.dot(self.relPosRectRic, self.relVelRectRic) / self.rng
         self.measCov = measCov
-        self.measType = "anglesRange"
+        self.measType = measurements.MeasurementType.ANGLES_RANGE
         self.measResidual = np.zeros((4,))
         self.nis = 0.0
         
@@ -191,7 +191,7 @@ class DualInertialFilter:
         
         # Compute residual
         self.meas = meas
-        self.measType = measType
+        self.measType = measurements.MeasurementType[measType]
         self.measResidual = self.meas - self.measExpected
         
         # Compute sensitivity matrix
@@ -202,7 +202,7 @@ class DualInertialFilter:
             self.measSensititivityMat = np.block([np.zeros((4,6)),H])
         
         # Index based on measurement type
-        self.measIndx = measurements.measType[self.measType]
+        self.measIndx = measurements.measType[self.measType.name]
         
         # Determine underweighting factor
         beta = 0.0
@@ -358,7 +358,7 @@ class InertialRelativeFilter:
         self.rng = la.norm(self.relPosRectRic)
         self.rngRate = np.dot(self.relPosRectRic, self.relVelRectRic) / self.rng
         self.measCov = measCov
-        self.measType = "anglesRange"
+        self.measType = measurements.MeasurementType.ANGLES_RANGE
         self.measResidual = np.zeros((4,))
         self.nis = 0.0
         

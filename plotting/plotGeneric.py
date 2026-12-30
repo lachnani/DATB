@@ -21,11 +21,14 @@ line_measParams = ['Rng', 'Rng-Rate', 'Az', 'El']
 line_covDiag = ['XX', 'YY', 'ZZ']
 line_covDiagRic = ['RR','II','CC']
 line_meas = ['Az', 'El', 'Rng', 'Rng-Rate']
-line_fswComp = ['Truth','FSW']
+line_navComp = ['Truth','Nav']
+line_guidComp = ['Truth','Nav','Guid']
 
 # Axis Labels
 ax_posVel = ['Position [km]','Velocity [km/s]']
 ax_posPos = ['Position [km]','Position [km]']
+ax_pos3 = ['Position [km]','Position [km]','Position [km]']
+ax_vel3 = ['Velocity [km/s]','Velocity [km/s]','Velocity [km/s]']
 ax_oe = ['a [km]','e','i [deg]',r'$\Omega$ [deg]',r'$\omega$ [deg]','M [deg]']
 ax_ee = ['a [km]','l [deg]','P1','P2','Q1','Q2']
 ax_doe = [r'$\delta a$ [km]',r'$\delta e$',r'$\delta i$ [deg]',r'$\delta RAAN$ [deg]',r'$\delta\omega$ [deg]',r'$\delta M$ [deg]']
@@ -35,6 +38,7 @@ ax_posVelVar = ['Position [km^2]','Velocity [(km/s)^2]']
 ax_posPosVar = ['Position [km^2]','Position [km^2]']
 
 # Titles
+title_ric = ['Radial','In-Track','Cross-Track']
 title_oe = ['Semimajor-Axis','Eccentricity','Inclination','RAAN','Argument of Perigee','Mean Anomaly']
 title_ee = ['Semimajor-Axis','Mean Longitude','P1','P2','Q1','Q2']
 title_doe = ['Delta Semimajor-Axis','Delta Eccentricity','Delta Inclination','Delta RAAN','Delta Argument of Perigee','Delta Mean Anomaly']
@@ -85,10 +89,8 @@ def plotTwoByTwo(time, data, axLabels, titles, fullFigPath, suptitle = None):
     fig.tight_layout()
     
     plt.savefig(fullFigPath)
-    
-def plotThreeByTwoComp(time, data, lineLabels, axLabels, titles, fullFigPath, suptitle = None):
     """
-    3x2 comparison plot
+    3x1 comparison plot
 
     """
     
@@ -98,8 +100,8 @@ def plotThreeByTwoComp(time, data, lineLabels, axLabels, titles, fullFigPath, su
         
     nData = len(data)
         
-    for ii in range(6):
-        ax = plt.subplot(3,2,ii+1)
+    for ii in range(3):
+        ax = plt.subplot(3,1,ii+1)
         for jj in range(nData):
             ax.plot(time, data[jj][ii,:], label=lineLabels[jj])[0]
         ax.set_xlabel("Time [s]")
@@ -139,3 +141,28 @@ def plotStack(time, data, lineLabels, axLabels, titles, fullFigPath, suptitle = 
     
     plt.savefig(fullFigPath)
     
+def plotComparison(n, m, time, data, lineLabels, axLabels, titles, fullFigPath, suptitle = None):
+    """
+    nxm comparison plot
+
+    """
+    
+    fig = plt.figure()
+    if suptitle is not None:
+        plt.suptitle(suptitle)
+        
+    nData = len(data)
+        
+    for ii in range(n*m):
+        ax = plt.subplot(n,m,ii+1)
+        for jj in range(nData):
+            ax.plot(time, data[jj][ii,:], label=lineLabels[jj])[0]
+        ax.set_xlabel("Time [s]")
+        ax.set_ylabel(axLabels[ii])
+        ax.legend()
+        plt.title(titles[ii])
+        plt.grid()
+       
+    fig.tight_layout()
+    
+    plt.savefig(fullFigPath)

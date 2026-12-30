@@ -100,7 +100,7 @@ fsw:
     underweight:
       alpha: 0.0
       beta: 0.0
-    filterType: "DualInertial"
+    filterType: "DIF"
     pert:
       jnum: 2
       solarGrav: False

@@ -205,8 +205,8 @@ class TestEstimator(unittest.TestCase):
         frm.dcmInr2Los = dif.dcmInr2Los
         frm.dcmRic2Los = np.matmul(frm.dcmInr2Los,np.transpose(frm.dcmInr2Ric))
         frm.az, frm.el = meas.calcAzEl(frm.chief.r, frm.deputy.r, frm.dcmInr2Los)
-        dif.update(meas.get(frm, measCov), "anglesRange")
-        irf.update(meas.get(frm, measCov), "anglesRange")
+        dif.update(meas.get(frm, measCov), "ANGLES_RANGE")
+        irf.update(meas.get(frm, measCov), "ANGLES_RANGE")
         
         ### Verfify DIF performance
         # Time is synched
@@ -310,7 +310,7 @@ class TestEstimator(unittest.TestCase):
         frm.dcmInr2Los = rdirf.dcmInr2Los
         frm.dcmRic2Los = np.matmul(frm.dcmInr2Los,np.transpose(frm.dcmInr2Ric))
         frm.az, frm.el = meas.calcAzEl(frm.chief.r, frm.deputy.r, frm.dcmInr2Los)
-        rdirf.update(meas.get(frm, measCov), "anglesRange")
+        rdirf.update(meas.get(frm, measCov), "ANGLES_RANGE")
         
         ### Verfify D-IRF performance
         # Time is synched
@@ -389,7 +389,7 @@ class TestEstimator(unittest.TestCase):
         frm.dcmInr2Los = cddif.dcmInr2Los
         frm.dcmRic2Los = np.matmul(frm.dcmInr2Los,np.transpose(frm.dcmInr2Ric))
         frm.az, frm.el = meas.calcAzEl(frm.chief.r, frm.deputy.r, frm.dcmInr2Los)
-        cddif.update(meas.get(frm, measCov), "anglesRange")
+        cddif.update(meas.get(frm, measCov), "ANGLES_RANGE")
         
         ### Verfify D-IRF performance
         # Time is synched

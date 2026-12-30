@@ -36,10 +36,10 @@ Hard-coded inputs
 """
 
 testFilterFormulations = [
-    "DualInertial",
-    "InertialRelative",
-    "ChiefDecoupledDualInertial",
-    "RelativeDecoupledInertialRelative"
+    "DIF",
+    "IRF",
+    "D-DIF",
+    "D-IRF"
     ]
 
 print("-----------------------------------------------------")

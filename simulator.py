@@ -189,7 +189,7 @@ class Simulator():
                     sensorMeas = meas.get(self.frm, self.fsw.nav.fltrMeasCov)
                     # Cycle FSW
                     # TODO: Currently hardcoding measurement type
-                    self.fsw.cycle(self.frm.dcmInr2Los, measAvailable = True, meas = sensorMeas, measType = "anglesRange")
+                    self.fsw.cycle(self.frm.dcmInr2Los, measAvailable = True, meas = sensorMeas, measType = "ANGLES_RANGE")
                 else:
                     self.fsw.cycle(self.frm.dcmInr2Los)
                 
@@ -308,7 +308,7 @@ class Simulator():
             self.log.fswNavVehSmaVar[self.log.i]        = self.fsw.nav.deputySmaVar
             self.log.fswNavRsoSmaVar[self.log.i]        = self.fsw.nav.chiefSmaVar
             # Measurement Residuals
-            self.log.fswNavMeasType[self.log.i]       = self.fsw.nav.fltr.measType
+            self.log.fswNavMeasType[self.log.i]       = self.fsw.nav.fltr.measType.value
             self.log.fswNavMeasRes[:,self.log.i]      = self.fsw.nav.fltr.measResidual
             # Errors
             self.log.fswNavPosVehEciErr[:,self.log.i]      = self.log.posVehEci[:,self.log.i] - self.log.fswNavPosVehEci[:,self.log.i]

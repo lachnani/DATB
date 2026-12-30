@@ -7,15 +7,65 @@ Created on Sat Oct  3 11:01:08 2026
 
 import numpy as np
 from numpy import linalg as la
+from enum import IntEnum, auto
+
 from dynamics import dynamicsUtils as du
 from dynamics import orbit as orb
 from kinematics import kinematicsUtils as ku
 from navigation import estimator
 from navigation import kalmanFilter
+from navigation import measurements
 from mathematics import mathematicsUtils as mu 
 from control import posVelCtrl as pvc
 from control import elCtrl as elc
 from control import dvCtrl as dvc
+
+"""
+Define enumerations for FSW
+"""
+
+class NavigationFilterType(IntEnum):
+    DIF = 0
+    IRF = auto()
+    D_DIF = auto()
+    D_IRF = auto()
+
+class GuidanceMode(IntEnum):
+    IDLE = 0 
+    FORMATION_MAINTENANCE = auto()
+    POSITION_MAINTENANCE = auto()
+    WAYPOINT_GUIDANCE = auto()
+
+class GuidanceFrame(IntEnum):
+    RECT = 0 
+    CURV = auto()
+    INR = auto()
+    
+class GuidanceStates(IntEnum):
+    POSVEL = 0 
+    DOE = auto()
+    DEE = auto()
+    ROE = auto()
+    CLROE = auto()
+    
+class ControlMode(IntEnum):
+    IDLE = 0 
+    ACTIVE = 1
+    
+class ControlType(IntEnum):
+    PD = 0
+    LQR = auto()
+    SMC = auto()
+    PSEUDOINV = auto()
+    
+class ControlCmdMode(IntEnum):
+    CONTINUOUS = 0
+    IMPULSIVE = auto()
+    
+    
+"""
+Main FSW Class
+"""
 
 class Main:
     
@@ -40,7 +90,10 @@ class Main:
         self.ctrl = Control(self.tJ2000, fswCycleTime, fswCycPerCtrlCyc)        
         
     def cycle(self, 
-              dcmInr2Los, measAvailable = False, meas = np.zeros((4,)), measType = "anglesRange"):
+              dcmInr2Los, 
+              measAvailable = False, 
+              meas = np.zeros((4,)), 
+              measType = "ANGLES_RANGE"):
         
         # Propagate time
         self.tJ2000 = self.tJ2000 + self.fswCycleTime
@@ -158,11 +211,11 @@ class Navigation:
                    ):
         
         # Assign filter type
-        self.fltrType = filterType
+        self.fltrType = NavigationFilterType[filterType]
         
         # Initialize filter
-        if "DualInertial" in self.fltrType:
-            if self.fltrType == "ChiefDecoupledDualInertial":
+        if "DIF" in self.fltrType.name:
+            if self.fltrType == NavigationFilterType.D_DIF:
                 coupling = False
             else:
                 coupling = True
@@ -176,8 +229,8 @@ class Navigation:
                 self.fltrDvVar, self.fltrMeasCov,
                 self.fltrChiefPert, self.fltrDeputyPert,
                 self.fltrAlpha, self.fltrBeta)
-        elif "InertialRelative" in self.fltrType:
-            if self.fltrType == "RelativeDecoupledInertialRelative":
+        elif "IRF" in self.fltrType.name:
+            if self.fltrType == NavigationFilterType.D_IRF:
                 coupling = False
             else:
                 coupling = True
@@ -191,6 +244,8 @@ class Navigation:
                 self.fltrDvVar, self.fltrMeasCov,
                 self.fltrChiefPert, self.fltrDeputyPert,
                 self.fltrAlpha, self.fltrBeta)
+        else:
+            raise ValueError("Nav filter not correctly initialized!")
         
         # Mark the filter as initialized
         self.fltrInit = True
@@ -323,14 +378,19 @@ class Guidance:
         self.dcmInr2Los = np.zeros((3,3))   
         
         # Set default guidance mode
-        self.guidMode = 'IDLE'
+        self.guidMode = GuidanceMode(0)
         self.guidActive = False
-        self.guidFrame = 'RECT'
-        self.guidStates = 'POSVEL'
+        self.guidFrame = GuidanceFrame(0)
+        self.guidStates = GuidanceStates(0)
         
         # Set default guidance DV
         self.guidDv = False
         self.dv = np.zeros(3,)
+        
+        # Zero guidance error
+        self.relPosErr = np.zeros(3,)
+        self.relVelErr = np.zeros(3,)
+        self.frmErr    = np.zeros(6,)
         
     def cycle(self, tJ2000, nav):
         
@@ -354,18 +414,18 @@ class Guidance:
         self.guidanceState()
         
         # Compute guidance error
-        if self.guidActive and self.guidStates == 'POSVEL':
+        if self.guidActive and self.guidStates == GuidanceStates.POSVEL:
             # Compute pos/vel guidance error
-            if self.guidFrame == 'RECT':
+            if self.guidFrame == GuidanceFrame.RECT:
                 self.guidanceError(nav.relPosRectRic, nav.relVelRectRic)
-            elif self.guidFrame == 'CURV':
+            elif self.guidFrame == GuidanceFrame.CURV:
                 self.guidanceError(nav.relPosCurvRic, nav.relPosCurvRic)
         elif self.guidActive:
             # Compute element based guidance error
-            if self.guidStates == 'CLROE':
-                if self.guidFrame == 'RECT':
+            if self.guidStates == GuidanceStates.CLROE:
+                if self.guidFrame == GuidanceFrame.RECT:
                     self.frmErr = self.frm - nav.rectClroe
-                elif self.guidFrame == 'CURV':
+                elif self.guidFrame == GuidanceFrame.CURV:
                     self.frmErr = self.frm - nav.curvClroe
         else:
             # Zero guidance error
@@ -377,22 +437,22 @@ class Guidance:
         self.guidActive = False
         self.guidDv = False
         # Compute guidance state as relative position and velocity in RIC
-        if self.guidMode == 'FORMATION_MAINTENANCE':
+        if self.guidMode == GuidanceMode.FORMATION_MAINTENANCE:
             # Maintain the formation based on elements
             self.guidActive = True
             self.frm = self.frmDes
                     
-        elif self.guidMode == 'POSITION_MAINTENANCE':
+        elif self.guidMode == GuidanceMode.POSITION_MAINTENANCE:
             # Maintain a reltaive position
             self.guidActive = True
-            self.guidStates = 'POSVEL'
+            self.guidStates = GuidanceStates.POSVEL
             self.relPos = self.relPosDes
             self.relVel = np.zeros(3,)
             
-        elif self.guidMode == 'WAYPOINT_GUIDANCE':
+        elif self.guidMode == GuidanceMode.WAYPOINT_GUIDANCE:
             # Follow a waypoint table
             self.guidActive = True
-            self.guidStates = 'POSVEL'
+            self.guidStates = GuidanceStates.POSVEL
             # If at the burn epoch, compute dv to next burn
             
             # Otherwise, compute guidance state to the next waypoint
@@ -404,18 +464,18 @@ class Guidance:
         
     def setDesiredFormation(self, frmDes, states, frame = 'RECT'):
         # Set mode to formation maintenance
-        self.guidMode = 'FORMATION_MAINTENANCE'
+        self.guidMode = GuidanceMode.FORMATION_MAINTENANCE
         # Set guidance states and frame
-        self.guidStates = states
-        self.guidFrame  = frame
+        self.guidStates = GuidanceStates[states]
+        self.guidFrame  = GuidanceFrame[frame]
         self.frmDes = frmDes
         
     def setDesiredPosition(self, relPosDes, frame = 'RECT'):
         # Set mode to position maintenance
-        self.guidMode = 'POSITION_MAINTENANCE'
+        self.guidMode = GuidanceMode.POSITION_MAINTENANCE
         # Set the guidance states and frame
-        self.guidStates = 'POSVEL'
-        self.guidFrame = frame
+        self.guidStates = GuidanceStates.POSVEL
+        self.guidFrame = GuidanceFrame[frame]
         self.relPosDes = relPosDes
         
         
@@ -444,14 +504,14 @@ class Control:
         self.zeroControl()
         
         # Set default control mode and type
-        self.ctrlMode = 'IDLE'
+        self.ctrlMode = ControlMode(0)
         self.ctrlActive = False
-        self.ctrlStates = 'POSVEL'
-        self.ctrlFrame = 'RECT'
-        self.ctrlType = 'PD'
+        self.ctrlStates = GuidanceStates(0)
+        self.ctrlFrame = GuidanceFrame(0)
+        self.ctrlType = ControlType(0)
         
         # Set default command mode
-        self.cmdMode = 'CONTINUOUS'
+        self.cmdMode = ControlCmdMode(0)
         
     def cycle(self, tJ2000, nav, guid):
         
@@ -459,7 +519,7 @@ class Control:
         self.tJ2000 = tJ2000
         
         # Only perform control if the mode is not idle
-        if self.ctrlMode != 'IDLE' and guid.guidActive:
+        if self.ctrlMode == ControlMode.ACTIVE and guid.guidActive:
             # Set control to active
             self.ctrlActive = True
             # Sync to guidance
@@ -505,7 +565,7 @@ class Control:
         
     def syncToGuidance(self, guid):
         if self.guidActive is False:
-            self.ctrlMode = 'IDLE'
+            self.ctrlMode = ControlMode.IDLE
         self.ctrlStates = guid.guidStates
         self.ctrlFrame  = guid.guidFrame
         
@@ -534,23 +594,23 @@ class Control:
                            params):
         
         # Set control mode and type
-        self.ctrlStates = ctrlStates
-        self.ctrlType = ctrlType
+        self.ctrlStates = GuidanceStates[ctrlStates]
+        self.ctrlType = ControlType[ctrlType]
         
         # Set feedback control law depending upon mode and tpe
-        if self.ctrlStates == 'POSVEL':
+        if self.ctrlStates == GuidanceStates.POSVEL:
             # Pos/Vel control
-            if self.ctrlType == 'PD':
+            if self.ctrlType == ControlType.PD:
                 # Pos/Vel PD
                 self.fbc = pvc.pd(params["Kp"], params["Kd"])
                 
-            elif self.ctrlType == 'LQR':
+            elif self.ctrlType == ControlType.LQR:
                 # Pos/Vel LQR
                 self.fbc = pvc.lqr(
                     params["A"], params["B"], 
                     params["Q"], params["R"])
                 
-            elif self.ctrlType == 'SMC':
+            elif self.ctrlType == ControlType.SMC:
                 # Pos/Vel SMC
                 self.fbc = pvc.smc(
                     params["f"],
@@ -560,13 +620,13 @@ class Control:
             
         else:
             # Element based control
-            if self.ctrlType == 'LQR':
+            if self.ctrlType == ControlType.LQR:
                 # Element LQR
                 self.fbc = elc.lqr(
                     params["A"], params["B"], 
                     params["Q"], params["R"])
                 
-            elif self.ctrlType == 'PSEUDOINV':
+            elif self.ctrlType == ControlType.PSEUDOINV:
                 # Element Pseudo-inverse
                 self.fbc = elc.pseudoInverse(params["B"], params["K"])    
                 
@@ -577,11 +637,11 @@ class Control:
         self.aFbInEci = np.zeros((3,))
         
         # Check the controller mode            
-        if self.ctrlStates == 'POSVEL':
+        if self.ctrlStates == GuidanceStates.POSVEL:
             # Compute position and velocity control
             self.aFbInRic = self.fbc.controlLaw(guid.relPosErr,
                                                  guid.relVelErr)
-        elif self.ctrlStates == 'EL':
+        else:
             # Compute element based control
             self.aFbInRic = self.fbc.controlLaw(guid.frmErr)
             
@@ -591,7 +651,7 @@ class Control:
         # If the commanding mode is set to impulsive, check the pulse counter.
         # If it is zero, execute the entire pulse period's worth of 
         # acceleration this cycle. Otherwise, decrement the counter
-        if self.cmdMode == 'IMPULSIVE':
+        if self.cmdMode == ControlCmdMode.IMPULSIVE:
             # Set the accelerations equal to what they would be for a zero-
             # order hold
             self.aFbInRic = self.aFbInRic * self.fswCycPerCtrlCyc

@@ -7,16 +7,26 @@ Created on Fri Jun 19 12:21:16 2026
 
 import numpy as np
 from numpy import random as rand
+from enum import IntEnum, auto
+
+class MeasurementType(IntEnum):
+    NONE = 0
+    ANGLES = auto()
+    RANGE = auto()
+    RANGE_RATE = auto()
+    ANGLES_RANGE = auto()
+    RANGE_RR = auto()
+    ANGLES_RANGE_RR = auto()
 
 # Define measurement types and their indexing
 measType = {
-    "none":             np.array([0,0,0,0], dtype='bool'),
-    "angles":           np.array([1,1,0,0], dtype='bool'),
-    "range":            np.array([0,0,1,0], dtype='bool'),
-    "rangeRate":        np.array([0,0,0,1], dtype='bool'),
-    "anglesRange":      np.array([1,1,1,0], dtype='bool'),
-    "rangeRR":          np.array([0,0,1,1], dtype='bool'),
-    "anglesRangeRR":    np.array([1,1,1,1], dtype='bool')
+    "NONE":             np.array([0,0,0,0], dtype='bool'),
+    "ANGLES":           np.array([1,1,0,0], dtype='bool'),
+    "RANGE":            np.array([0,0,1,0], dtype='bool'),
+    "RANGE_RATE":       np.array([0,0,0,1], dtype='bool'),
+    "ANGLES_RANGE":     np.array([1,1,1,0], dtype='bool'),
+    "RANGE_RR":         np.array([0,0,1,1], dtype='bool'),
+    "ANGLES_RANGE_RR":  np.array([1,1,1,1], dtype='bool')
     }
 
 """

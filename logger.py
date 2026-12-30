@@ -86,7 +86,7 @@ class Log():
             self.qRicToLos  = np.zeros((4,size))
             self.qInrToLos  = np.zeros((4,size))
         
-        # Navigation Flight Software
+        # Flight Software
         if (settings["fsw"]["status"] == True):
             # Estimated States
             self.fswNavPosVehEci      = np.zeros((3,size))
@@ -130,9 +130,9 @@ class Log():
             self.fswNavVehSmaVar      = np.zeros((size,))
             self.fswNavRsoSmaVar      = np.zeros((size,))
             # Measurement Residuals
-            self.fswNavMeasType       = ['']*size
+            self.fswNavMeasType       = np.zeros((size,))
             self.fswNavMeasRes        = np.zeros((4,size))
-            # Errors
+            # Nav Errors
             self.fswNavPosVehEciErr      = np.zeros((3,size))
             self.fswNavVelVehEciErr      = np.zeros((3,size))
             self.fswNavPosRsoEciErr      = np.zeros((3,size))
@@ -151,5 +151,36 @@ class Log():
             self.fswNavVehNrmEstErrSqr  = np.zeros((size,))
             self.fswNavRsoNrmEstErrSqr  = np.zeros((size,))
             self.fswNavRelNrmEstErrSqr  = np.zeros((size,))
+            # Guidance modes
+            self.fswGuidMode            = np.zeros((size,))
+            self.fswGuidFrame           = np.zeros((size,))
+            self.fswGuidStates          = np.zeros((size,))
+            # Guidance waypoint following
+            self.fswGuidDv              = np.zeros((3,size))
+            # Guidance trajectory following
+            self.fswGuidRelPos          = np.zeros((3,size))
+            self.fswGuidRelVel          = np.zeros((3,size))
+            self.fswGuidFrm             = np.zeros((6,size))
+            self.fswGuidRelPosErr       = np.zeros((3,size))
+            self.fswGuidRelVelErr       = np.zeros((3,size))
+            self.fswGuidFrmErr          = np.zeros((6,size))
+            # Control modes
+            self.fswCtrlMode            = np.zeros((size,))
+            self.fswCtrlFrame           = np.zeros((size,))
+            self.fswCtrlStates          = np.zeros((size,))
+            self.fswCtrlType            = np.zeros((size,))
+            self.fswCtrlCmdMode         = np.zeros((size,))
+            # Control counters and flags
+            self.fswCtrlCntr            = np.zeros((size,))
+            self.fswCtrlDvInProgress    = np.zeros((size,))
+            # Control accelerations
+            self.fswCtrlAccFfRic        = np.zeros((3,size))
+            self.fswCtrlAccFfEci        = np.zeros((3,size))
+            self.fswCtrlAccFbRic        = np.zeros((3,size))
+            self.fswCtrlAccFbEci        = np.zeros((3,size))
+            self.fswCtrlAccTotRic       = np.zeros((3,size))
+            self.fswCtrlAccTotEci       = np.zeros((3,size))
+           
+            
             
         

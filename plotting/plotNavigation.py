@@ -54,10 +54,11 @@ def ChiefOe_Plot(log, path, tag):
     Chief Keplerian Elements
 
     """
-    pg.plotThreeByTwoComp(
-        log.simTime, 
+    pg.plotComparison(
+        3, 2,
+        log.simTime,
         [log.oeRso,log.fswNavOeRso], 
-        pg.line_fswComp, 
+        pg.line_navComp, 
         pg.ax_oe, 
         pg.title_oe, 
         path + r"\chiefOe_" + tag + r".png",
@@ -68,10 +69,11 @@ def DeputyOe_Plot(log, path, tag):
     Deputy Keplerian Elements
 
     """
-    pg.plotThreeByTwoComp(
-        log.simTime, 
+    pg.plotComparison(
+        3, 2,
+        log.simTime,
         [log.oeVeh,log.fswNavOeVeh], 
-        pg.line_fswComp, 
+        pg.line_navComp, 
         pg.ax_oe, 
         pg.title_oe, 
         path + r"\cdeputyOe_" + tag + r".png",
@@ -90,8 +92,8 @@ def RectRicProj_Plot(log, path, tag):
     origin = ax1.scatter(0, 0, color='b', linewidths = 3)
     ax1.plot(log.relPosRectRic[1,:], log.relPosRectRic[0,:], color='r', label='Truth')[0]
     ax1.scatter(log.relPosRectRic[1,log.i], log.relPosRectRic[0,log.i], color='r')
-    ax1.plot(log.relPosRectRic[1,:], log.fswNavRelPosRectRic[0,:], linestyle='--', color='k', label='FSW')[0]
-    ax1.scatter(log.relPosRectRic[1,log.i], log.fswNavRelPosRectRic[0,log.i], color='k')
+    ax1.plot(log.fswNavRelPosRectRic[1,:], log.fswNavRelPosRectRic[0,:], linestyle='--', color='k', label='Nav')[0]
+    ax1.scatter(log.fswNavRelPosRectRic[1,log.i], log.fswNavRelPosRectRic[0,log.i], color='k')
     ax1.set_xlabel("In-Track [km]")
     ax1.set_ylabel("Radial [km]")
     ax1.set_aspect('equal', adjustable='datalim')
@@ -103,8 +105,8 @@ def RectRicProj_Plot(log, path, tag):
     origin = ax2.scatter(0, 0, color='b', linewidths = 3)
     ax2.plot(log.relPosRectRic[1,:], log.relPosRectRic[2,:], color='r', label='Truth')[0]
     ax2.scatter(log.relPosRectRic[1,log.i], log.relPosRectRic[2,log.i], color='r')
-    ax2.plot(log.relPosRectRic[1,:], log.fswNavRelPosRectRic[2,:], linestyle='--', color='k', label='FSW')[0]
-    ax2.scatter(log.relPosRectRic[1,log.i], log.fswNavRelPosRectRic[2,log.i], color='k')
+    ax2.plot(log.fswNavRelPosRectRic[1,:], log.fswNavRelPosRectRic[2,:], linestyle='--', color='k', label='Nav')[0]
+    ax2.scatter(log.fswNavRelPosRectRic[1,log.i], log.fswNavRelPosRectRic[2,log.i], color='k')
     ax2.set_xlabel("In-Track [km]")
     ax2.set_ylabel("Cross-Track [km]")
     ax2.set_aspect('equal', adjustable='datalim')
@@ -116,8 +118,8 @@ def RectRicProj_Plot(log, path, tag):
     origin = ax3.scatter(0, 0, color='b', linewidths = 3)
     ax3.plot(log.relPosRectRic[0,:], log.relPosRectRic[2,:], color='r', label='Truth')[0]
     ax3.scatter(log.relPosRectRic[0,log.i], log.relPosRectRic[2,log.i], color='r')
-    ax3.plot(log.relPosRectRic[0,:], log.fswNavRelPosRectRic[2,:], linestyle='--', color='k', label='FSW')[0]
-    ax3.scatter(log.relPosRectRic[0,log.i], log.fswNavRelPosRectRic[2,log.i], color='k')
+    ax3.plot(log.fswNavRelPosRectRic[0,:], log.fswNavRelPosRectRic[2,:], linestyle='--', color='k', label='Nav')[0]
+    ax3.scatter(log.fswNavRelPosRectRic[0,log.i], log.fswNavRelPosRectRic[2,log.i], color='k')
     ax3.set_xlabel("Radial [km]")
     ax3.set_ylabel("Cross-Track [km]")
     ax3.set_aspect('equal', adjustable='datalim')
@@ -142,8 +144,8 @@ def CurvRicProj_Plot(log, path, tag):
     origin = ax1.scatter(0, 0, color='b', linewidths = 3)
     ax1.plot(log.relPosCurvRic[1,:], log.relPosCurvRic[0,:], color='r', label='Truth')[0]
     ax1.scatter(log.relPosCurvRic[1,log.i], log.relPosCurvRic[0,log.i], color='r')
-    ax1.plot(log.relPosCurvRic[1,:], log.fswNavRelPosCurvRic[0,:], linestyle='--', color='k', label='FSW')[0]
-    ax1.scatter(log.relPosCurvRic[1,log.i], log.fswNavRelPosCurvRic[0,log.i], color='k')
+    ax1.plot(log.fswNavRelPosCurvRic[1,:], log.fswNavRelPosCurvRic[0,:], linestyle='--', color='k', label='Nav')[0]
+    ax1.scatter(log.fswNavRelPosCurvRic[1,log.i], log.fswNavRelPosCurvRic[0,log.i], color='k')
     ax1.set_xlabel("Curvilinear In-Track [km]")
     ax1.set_ylabel("Radial [km]")
     ax1.set_aspect('equal', adjustable='datalim')
@@ -155,8 +157,8 @@ def CurvRicProj_Plot(log, path, tag):
     origin = ax2.scatter(0, 0, color='b', linewidths = 3)
     ax2.plot(log.relPosCurvRic[1,:], log.relPosCurvRic[2,:], color='r', label='Truth')[0]
     ax2.scatter(log.relPosCurvRic[1,log.i], log.relPosCurvRic[2,log.i], color='r')
-    ax2.plot(log.relPosCurvRic[1,:], log.fswNavRelPosCurvRic[2,:], linestyle='--', color='k', label='FSW')[0]
-    ax2.scatter(log.relPosCurvRic[1,log.i], log.fswNavRelPosCurvRic[2,log.i], color='k')
+    ax2.plot(log.fswNavRelPosCurvRic[1,:], log.fswNavRelPosCurvRic[2,:], linestyle='--', color='k', label='Nav')[0]
+    ax2.scatter(log.fswNavRelPosCurvRic[1,log.i], log.fswNavRelPosCurvRic[2,log.i], color='k')
     ax2.set_xlabel("Curvilinear In-Track [km]")
     ax2.set_ylabel("Curvilinear Cross-Track [km]")
     ax2.set_aspect('equal', adjustable='datalim')
@@ -168,8 +170,8 @@ def CurvRicProj_Plot(log, path, tag):
     origin = ax3.scatter(0, 0, color='b', linewidths = 3)
     ax3.plot(log.relPosCurvRic[0,:], log.relPosCurvRic[2,:], color='r', label='Truth')[0]
     ax3.scatter(log.relPosCurvRic[0,log.i], log.relPosCurvRic[2,log.i], color='r')
-    ax3.plot(log.relPosCurvRic[0,:], log.fswNavRelPosCurvRic[2,:], linestyle='--', color='k', label='FSW')[0]
-    ax3.scatter(log.relPosCurvRic[0,log.i], log.fswNavRelPosCurvRic[2,log.i], color='k')
+    ax3.plot(log.fswNavRelPosCurvRic[0,:], log.fswNavRelPosCurvRic[2,:], linestyle='--', color='k', label='Nav')[0]
+    ax3.scatter(log.fswNavRelPosCurvRic[0,log.i], log.fswNavRelPosCurvRic[2,log.i], color='k')
     ax3.set_xlabel("Radial [km]")
     ax3.set_ylabel("Curvilinear Cross-Track [km]")
     ax3.set_aspect('equal', adjustable='datalim')
