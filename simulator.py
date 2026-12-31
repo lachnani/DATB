@@ -307,8 +307,10 @@ class Simulator():
             self.log.fswNavCovRelRicEig[:,self.log.i]   = estimator.covEig(self.fsw.nav.fltr.relCovRectRic)
             self.log.fswNavVehSmaVar[self.log.i]        = self.fsw.nav.deputySmaVar
             self.log.fswNavRsoSmaVar[self.log.i]        = self.fsw.nav.chiefSmaVar
-            # Measurement Residuals
+            # Measurement Parameters
             self.log.fswNavMeasType[self.log.i]       = self.fsw.nav.fltr.measType.value
+            self.log.fswNavNumMeas[self.log.i]        = self.fsw.nav.fltr.numMeas
+            self.log.fswNavTSinceLastMeas[self.log.i] = self.fsw.nav.fltr.tSinceLastMeas
             self.log.fswNavMeasRes[:,self.log.i]      = self.fsw.nav.fltr.measResidual
             # Errors
             self.log.fswNavPosVehEciErr[:,self.log.i]      = self.log.posVehEci[:,self.log.i] - self.log.fswNavPosVehEci[:,self.log.i]

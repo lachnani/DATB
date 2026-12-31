@@ -36,7 +36,9 @@ def plotAll(log, path, tag, settings):
     CurvClroeErr_Plot(log, path, tag)
     # Filter Status Plot
     FilterStatus_Plot(log, path, tag)
-    # Measument Residual Plot
+    # Measurement State Plots
+    MeasState_Plot(log, path, tag)
+    # Measreument Residual Plot
     MeasResidual_Plot(log, path, tag)
     # Covariance Plots
     ChiefCov_Plot(log, path, tag)
@@ -311,6 +313,38 @@ def FilterStatus_Plot(log, path, tag):
     fullFigPath = path + r"\fltrStatus_" + tag + r".png"
     plt.savefig(fullFigPath)
     
+def MeasState_Plot(log, path, tag):
+    """
+    Measurement State Plots
+
+    """
+    
+    fig_plt = plt.figure()
+    
+    ax = plt.subplot(3,1,1)
+    ax.plot(log.simTime, log.fswNavMeasType)[0]
+    ax.set_xlabel("Time [s]")
+    ax.set_yticks(pg.tick_meas_vals, labels=pg.tick_meas_names)
+    plt.title('Measurement Type')
+    plt.grid()
+    
+    ax = plt.subplot(3,1,2)
+    ax.plot(log.simTime, log.fswNavNumMeas)[0]
+    ax.set_xlabel("Time [s]")
+    plt.title('Number of Processed Measurements')
+    plt.grid()
+    
+    ax = plt.subplot(3,1,3)
+    ax.plot(log.simTime, log.fswNavTSinceLastMeas)[0]
+    ax.set_xlabel("Time [s]")
+    ax.set_ylabel("Time [s]")
+    plt.title('Time Since Last Measurement')
+    plt.grid()
+       
+    fig_plt.tight_layout()
+    
+    fullFigPath = path + r"\measState_" + tag + r".png"
+    plt.savefig(fullFigPath)
     
 def MeasResidual_Plot(log, path, tag):
     """

@@ -119,9 +119,11 @@ class DualInertialFilter:
         self.rng = la.norm(self.relPosRectRic)
         self.rngRate = np.dot(self.relPosRectRic, self.relVelRectRic) / self.rng
         self.measCov = measCov
-        self.measType = measurements.MeasurementType.ANGLES_RANGE
+        self.measType = measurements.MeasurementType(0)
         self.measResidual = np.zeros((4,))
         self.nis = 0.0
+        self.numMeas = 0 
+        self.tSinceLastMeas = 0.0
         
         # Save process noise matrices
         self.deputyProcNoiseInRic = Qd
@@ -169,6 +171,7 @@ class DualInertialFilter:
         
         # Update timestep
         self.tJ2000 = self.tJ2000 + dt
+        self.tSinceLastMeas = self.tSinceLastMeas + dt
         
         # Propagate States
         self.x[0:6] = stateUpdateInertial(dt, self.x[0:6], aCtrlInEci, self.deputyPerturbations, self.moon.r, self.sun.r)
@@ -186,6 +189,10 @@ class DualInertialFilter:
         
         
     def update(self, meas, measType):
+        # Update counter
+        self.numMeas = self.numMeas + 1
+        self.tSinceLastMeas = 0
+        
         # Determine expected measurement
         self.measExpected = np.array([self.az, self.el, self.rng, self.rngRate])
         
@@ -358,9 +365,11 @@ class InertialRelativeFilter:
         self.rng = la.norm(self.relPosRectRic)
         self.rngRate = np.dot(self.relPosRectRic, self.relVelRectRic) / self.rng
         self.measCov = measCov
-        self.measType = measurements.MeasurementType.ANGLES_RANGE
+        self.measType = measurements.MeasurementType(0)
         self.measResidual = np.zeros((4,))
         self.nis = 0.0
+        self.numMeas = 0 
+        self.tSinceLastMeas = 0.0
         
         # Save process noise matrices
         self.deputyProcNoiseInRic = Qd
@@ -427,6 +436,7 @@ class InertialRelativeFilter:
         
         # Update timestep
         self.tJ2000 = self.tJ2000 + dt
+        self.tSinceLastMeas = self.tSinceLastMeas + dt
         
         # Propagate States
         self.x[0:6] = stateUpdateInertial(dt, self.x[0:6], aCtrlInEci, self.deputyPerturbations, self.moon.r, self.sun.r)
@@ -445,6 +455,10 @@ class InertialRelativeFilter:
         
         
     def update(self, meas, measType):
+        # Update counter
+        self.numMeas = self.numMeas + 1
+        self.tSinceLastMeas = 0
+        
         # Determine expected measurement
         self.measExpected = np.array([self.az, self.el, self.rng, self.rngRate])
         

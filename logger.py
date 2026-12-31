@@ -129,8 +129,10 @@ class Log():
             self.fswNavCovRelRicEig   = np.zeros((6,size))
             self.fswNavVehSmaVar      = np.zeros((size,))
             self.fswNavRsoSmaVar      = np.zeros((size,))
-            # Measurement Residuals
+            # Measurement Parameters
             self.fswNavMeasType       = np.zeros((size,))
+            self.fswNavNumMeas        = np.zeros((size,))
+            self.fswNavTSinceLastMeas = np.zeros((size,))
             self.fswNavMeasRes        = np.zeros((4,size))
             # Nav Errors
             self.fswNavPosVehEciErr      = np.zeros((3,size))

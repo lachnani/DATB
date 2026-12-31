@@ -6,6 +6,9 @@ Created on Sun Mar 23 22:04:28 2025
 """
 
 import matplotlib.pyplot as plt
+
+from navigation import measurements
+import flightSoftware
     
 # Line Labels
 line_vec = ['X','Y','Z']
@@ -43,7 +46,11 @@ title_oe = ['Semimajor-Axis','Eccentricity','Inclination','RAAN','Argument of Pe
 title_ee = ['Semimajor-Axis','Mean Longitude','P1','P2','Q1','Q2']
 title_doe = ['Delta Semimajor-Axis','Delta Eccentricity','Delta Inclination','Delta RAAN','Delta Argument of Perigee','Delta Mean Anomaly']
 title_dee = ['Delta Semimajor-Axis','Delta Mean Longitude','Delta P1','Delta P2','Delta Q1','Delta Q2']
-title_clroe = ['In-Plane Ellipse Size','In-Plane Ellipse Phase','Radial Offset','In-Track Offset','Cross-Track Magnitude','Cross-Track Phase']   
+title_clroe = ['In-Plane Ellipse Size','In-Plane Ellipse Phase','Radial Offset','In-Track Offset','Cross-Track Magnitude','Cross-Track Phase'] 
+
+# Tick labels
+tick_meas_vals = [member.value for member in measurements.MeasurementType]  
+tick_meas_names = [member.name for member in measurements.MeasurementType]  
     
     
 def plotThreeByTwo(time, data, axLabels, titles, fullFigPath, suptitle = None):
