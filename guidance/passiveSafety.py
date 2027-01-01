@@ -6,7 +6,15 @@ Created on Sun Apr 20 19:07:30 2025
 """
 
 import numpy as np
+from enum import IntEnum, auto
+
 from guidance import linearizedModels as lm
+from mathematics import mathematicsUtils as mu
+
+class kovType(IntEnum):
+    SPHERE = 0 
+    PRISM = auto()
+    ELLIPSOID = auto()
 
 def korim(L, oth, kovLim):
     """
@@ -15,11 +23,11 @@ def korim(L, oth, kovLim):
 
     Parameters
     ----------
-    L : 6x1 double
+    L : 6, double
         CLROE state
     oth : double
         Operational time horizon (look-ahead), given in chief orbit periods
-    KovLim : nx1 double
+    KovLim : 3, double
         Keep out volume limits.
 
     Returns
@@ -105,7 +113,7 @@ def korim(L, oth, kovLim):
     if not iMonotonic:
         ntExtrema[0] = np.arccos(-0.75*xOff/A0)
         ntExtrema[1] = 2*np.pi - ntExtrema[0]
-        ntExtrema = wrapIntTo2Pi(ntExtrema - alpha)
+        ntExtrema = mu.wrapIntervalTo2Pi(ntExtrema - alpha)
         for i in range(2):
             for j in range(num_ntRC):
                 extremaContained[i] = np.bitwise_and(ntExtrema[i] > ntRC[j,0], ntExtrema[i] < ntRC[j,1])
@@ -162,7 +170,7 @@ def korInterval(A,phi,b,K):
             # Starting inside the KOR
             xK[0,0] = -np.arccos((-K-b)/A)
             xK[0,1] = -xK[0,0]
-        xK[0,:] = wrapIntTo2Pi(xK[0,:] - phi)
+        xK[0,:] = mu.wrapIntervalTo2Pi(xK[0,:] - phi)
     else:
         # Oscillator inside the KOR for two intervals
         xKFull = False
@@ -170,7 +178,7 @@ def korInterval(A,phi,b,K):
         xK[0,0] = np.arccos((K-b)/A)
         xK[0,1] = np.arccos((-K-b)/A)
         # Since we have two intervals, the whole interval must be crossed before pi
-        xK[1,:] = mirrorToPi(xK[0,:]) # Will always be in [pi,2pi]
+        xK[1,:] = mu.mirrorIntervalToPi(xK[0,:]) # Will always be in [pi,2pi]
         xK = xK - phi
         if xK[0,0] < 0 and xK[0,1] < 0:
             # With the phase shift, the first interval has gone negative. Swap
@@ -193,22 +201,6 @@ def containedOrSignFlip(l,r,K):
     elif not np.all(np.sign(l) == np.sign(r)):
        return True
     return False
-    
-    
-def wrapIntTo2Pi(interval):
-    interval = np.sort(interval)
-    if interval[0] < 0 and interval[1] < 0:
-        interval += 2*np.pi
-    return interval
-
-def mirrorToPi(interval):
-    """
-    Mirrors angular interval relative to pi
-
-    """
-    
-    dPi = np.pi - interval
-    return np.sort(np.pi + dPi)
 
 def rcIntersection(ntRFull, num_ntR, ntR, ntCFull, num_ntC, ntC, beta):
     """ 
@@ -246,44 +238,44 @@ def rcIntersection(ntRFull, num_ntR, ntR, ntCFull, num_ntC, ntC, beta):
         if num_ntR == 1:
             # Single radial interval; compare to C1 and C2
             for i in range(2):
-                if intervalIntersectionCheck(ntR[0,:], ntC[i,:]):
-                    ntRC[i,:] = intervalIntersectionCompute(ntR[0,:], ntC[i,:]) - beta
+                if mu.checkIntervalIntersection(ntR[0,:], ntC[i,:]):
+                    ntRC[i,:] = mu.intervalIntersection(ntR[0,:], ntC[i,:]) - beta
                     ind += 1
             
             # If the first interval of ntR crosses zero, duplicate it right for the final interval
             if ntR[0,0] < 0:
-                if intervalIntersectionCheck(ntR[0,:] + 2*np.pi, ntC[1,:]):
-                    ntRC[ind,:] = intervalIntersectionCompute(ntR[0,:] + 2*np.pi, ntC[1,:]) - beta
+                if mu.checkIntervalIntersection(ntR[0,:] + 2*np.pi, ntC[1,:]):
+                    ntRC[ind,:] = mu.intervalIntersection(ntR[0,:] + 2*np.pi, ntC[1,:]) - beta
                     ind += 1
                     
         elif num_ntR == 2:
             # R1 to C1
-            if intervalIntersectionCheck(ntR[0,:], ntC[0,:]):
-                ntRC[ind,:] = intervalIntersectionCompute(ntR[0,:], ntC[0,:]) - beta
+            if mu.checkIntervalIntersection(ntR[0,:], ntC[0,:]):
+                ntRC[ind,:] = mu.intervalIntersection(ntR[0,:], ntC[0,:]) - beta
                 ind += 1
                 
             # Depending on where R1 ends, either increment to R2 or test R1 to C2.
             # This ensures we only ever have four intervals
             if ntR[0,1] <= np.pi:
                 # Test R2 to C1
-                if intervalIntersectionCheck(ntR[1,:], ntC[0,:]):
-                    ntRC[ind,:] = intervalIntersectionCompute(ntR[1,:], ntC[0,:]) - beta
+                if mu.checkIntervalIntersection(ntR[1,:], ntC[0,:]):
+                    ntRC[ind,:] = mu.intervalIntersection(ntR[1,:], ntC[0,:]) - beta
                     ind += 1
             else:
                 # Test R1 to C2
-                if intervalIntersectionCheck(ntR[0,:], ntC[1,:]):
-                    ntRC[ind,:] = intervalIntersectionCompute(ntR[0,:], ntC[1,:]) - beta
+                if mu.checkIntervalIntersection(ntR[0,:], ntC[1,:]):
+                    ntRC[ind,:] = mu.intervalIntersection(ntR[0,:], ntC[1,:]) - beta
                     ind += 1
                     
             # R2 to C2
-            if intervalIntersectionCheck(ntR[1,:], ntC[1,:]):
-                ntRC[ind,:] = intervalIntersectionCompute(ntR[1,:], ntC[1,:]) - beta
+            if mu.checkIntervalIntersection(ntR[1,:], ntC[1,:]):
+                ntRC[ind,:] = mu.intervalIntersection(ntR[1,:], ntC[1,:]) - beta
                 ind += 1
                 
             # If the first interval of ntR crosses zero, duplicate it right for the final interval
             if ntR[0,0] < 0:
-                if intervalIntersectionCheck(ntR[0,:] + 2*np.pi, ntC[1,:]):
-                    ntRC[ind,:] = intervalIntersectionCompute(ntR[0,:] + 2*np.pi, ntC[1,:]) - beta
+                if mu.checkIntervalIntersection(ntR[0,:] + 2*np.pi, ntC[1,:]):
+                    ntRC[ind,:] = mu.intervalIntersection(ntR[0,:] + 2*np.pi, ntC[1,:]) - beta
                     ind += 1
         num_ntRC = ind
         
@@ -291,27 +283,8 @@ def rcIntersection(ntRFull, num_ntR, ntR, ntCFull, num_ntC, ntC, beta):
         ntR -= beta
         ntC -= beta
     
-    return ntRCFull, num_ntRC, ntRC
-            
+    return ntRCFull, num_ntRC, ntRC        
     
-        
-def intervalIntersectionCompute(a,b):
-    """
-    Computes the intersection of two intervals 
-    """
-    return np.array([max(a[0],b[0]),min([a[1],b[1]])])
-        
-    
-def intervalIntersectionCheck(a,b):
-    """
-    Checks for the intersection of two intervals 
-    """
-    
-    if b[0] > a[1] or a[0] > b[1]:
-        return False
-    else:
-        return True
-
 
 def clroeProp(L, n, oth, tStep, kovLim, kovType = 'PRISM'):
     """
@@ -342,16 +315,14 @@ def clroeProp(L, n, oth, tStep, kovLim, kovType = 'PRISM'):
     t = 0 
     
     while t < oth:
-        t = t + tStep       
-        rho = clroeEval(L, n*t)
+        t = t + tStep     
+        rho = lm.clroe(n).pos(L, t)
         kovBreach = checkKovBreach(rho, kovLim, kovType)
         if kovBreach:
             return False
         
     return True
                     
-        
-def clroeEval(L, nt):
     """
     Evaluate CLROE state
 

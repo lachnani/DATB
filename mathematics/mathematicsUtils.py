@@ -26,3 +26,25 @@ def unitVec(v):
 
 def zeroVec(n = 3):
     return np.zeros(n,)
+
+def wrapIntervalTo2Pi(interval):
+    interval = np.sort(interval)
+    if interval[0] < 0 and interval[1] < 0:
+        interval += 2*np.pi
+    return interval
+
+def mirrorIntervalToPi(interval):
+    # Mirrors angular interval relative to pi
+    dPi = np.pi - interval
+    return np.sort(np.pi + dPi)
+
+def intervalIntersection(a,b):
+    # Computes the intersection of two intervals 
+    return np.array([max(a[0],b[0]),min([a[1],b[1]])])
+          
+def checkIntervalIntersection(a,b):
+    # Checks for the intersection of two intervals 
+    if b[0] > a[1] or a[0] > b[1]:
+        return False
+    else:
+        return True

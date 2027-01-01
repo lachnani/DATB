@@ -225,6 +225,33 @@ class clroe():
         """        
         return L0
     
+    def pos(self, L, t = 0.0):
+        """
+        Evaluate CLROE state
+
+        Parameters
+        ----------
+        L : 6, double
+            CLROE state
+        t : double
+            time since epoch
+            
+        Returns
+        -------
+        pos : 3, double
+            relative position
+
+        """       
+        pos = np.zeros((3,))
+        
+        nt = self.n*t
+        
+        pos[0] = L[0]*np.cos(nt + L[1]) + L[2]
+        pos[1] = -2*L[0]*np.sin(nt + L[1]) + L[3] - 1.5*nt*L[2]
+        pos[2] = L[4]*np.cos(nt + L[5])
+        
+        return pos 
+    
 def multPhi(Phi, r0, v0):
     rf = np.matmul(Phi[0:3,0:3],r0) + np.matmul(Phi[0:3,3:6],v0)
     vf = np.matmul(Phi[3:6,0:3],r0) + + np.matmul(Phi[3:6,3:6],v0)

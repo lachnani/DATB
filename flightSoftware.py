@@ -14,7 +14,6 @@ from dynamics import orbit as orb
 from kinematics import kinematicsUtils as ku
 from navigation import estimator
 from navigation import kalmanFilter
-from navigation import measurements
 from mathematics import mathematicsUtils as mu 
 from control import posVelCtrl as pvc
 from control import elCtrl as elc
@@ -391,6 +390,11 @@ class Guidance:
         self.relPosErr = np.zeros(3,)
         self.relVelErr = np.zeros(3,)
         self.frmErr    = np.zeros(6,)
+        
+        # Set passive safety params
+        self.indefinitePs = False
+        self.operationalPs = False
+        self.operationalTimeHorizon = 0 
         
     def cycle(self, tJ2000, nav):
         
