@@ -7,6 +7,7 @@ Created on Sun Mar 23 22:04:28 2025
 
 import matplotlib.pyplot as plt
 import numpy as np
+from scipy import stats
 
 from plotting import plotGeneric as pg 
 
@@ -40,6 +41,7 @@ def plotAll(log, path, tag, settings):
     MeasState_Plot(log, path, tag)
     # Measreument Residual Plot
     MeasResidual_Plot(log, path, tag)
+    MeasNis_Plot(log, path, tag)
     # Covariance Plots
     ChiefCov_Plot(log, path, tag)
     ChiefCovMetrics_Plot(log, path, tag)
@@ -383,6 +385,34 @@ def MeasResidual_Plot(log, path, tag):
     fullFigPath = path + r"\measResidual_" + tag + r".png"
     plt.savefig(fullFigPath)
     
+def MeasNis_Plot(log, path, tag):
+    """
+    Measurement NIS Plots
+
+    """
+    
+    fig_consistency_plt = plt.figure()
+    
+    ax1 = plt.subplot(2,1,1)
+    ax1.plot(log.simTime, log.fswNavMeasNrmInvnSqr)[0]
+    ax1.set_xlabel("Time [s]")
+    ax1.set_ylabel("NIS")
+    plt.title('Measurement Normalized Innovations Squared')
+    plt.grid()
+    
+    ax2 = plt.subplot(2,1,2)
+    # TODO: Currently assuming 3-DOF meas...
+    ax2.plot(log.simTime, stats.chi2.sf(log.fswNavMeasNrmInvnSqr, 3))[0]
+    ax2.set_xlabel("Time [s]")
+    ax2.set_ylabel("P-Value")
+    plt.title('Measurement NIS Chi^2 P-Value')
+    plt.grid()
+       
+    fig_consistency_plt.tight_layout()
+    
+    fullFigPath = path + r"\measNis_" + tag + r".png"
+    plt.savefig(fullFigPath)
+    
 
 def ChiefCov_Plot(log, path, tag):
     """
@@ -601,20 +631,14 @@ def Consistency_Plot(log, path, tag):
     
     fig_consistency_plt = plt.figure()
     
-    ax1 = plt.subplot(2,1,1)
-    ax1.plot(log.simTime, log.fswNavMeasNrmInvnSqr)[0]
-    ax1.set_xlabel("Time [s]")
-    ax1.set_ylabel("NIS")
-    plt.title('Normalized Innovations Squared')
-    plt.grid()
-    
-    ax2 = plt.subplot(2,1,2)
-    ax2.plot(log.simTime, log.fswNavRsoNrmEstErrSqr, label='Chief')[0]
-    ax2.plot(log.simTime, log.fswNavVehNrmEstErrSqr, label='Deputy')[0]
-    ax2.plot(log.simTime, log.fswNavRelNrmEstErrSqr, label='Relative')[0]
-    ax2.set_xlabel("Time [s]")
-    ax2.set_ylabel("NEES")
-    ax2.legend()
+    plt.plot(log.simTime, log.fswNavRsoNrmEstErrSqr, label='Chief')[0]
+    plt.plot(log.simTime, log.fswNavVehNrmEstErrSqr, label='Deputy')[0]
+    plt.plot(log.simTime, log.fswNavRelNrmEstErrSqr, label='Relative')[0]
+    plt.axhline(y=1.237, color='k', linestyle='--', linewidth=0.5, label='95% CI')
+    plt.axhline(y=14.449, color='k', linestyle='--', linewidth=0.5)
+    plt.xlabel("Time [s]")
+    plt.ylabel("NEES")
+    plt.legend()
     plt.title('Normalized Estimation Error Squared')
     plt.grid()
        
