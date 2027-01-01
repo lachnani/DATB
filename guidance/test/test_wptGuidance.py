@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, '..')
 
 import unittest
-from planning import wptTbl
+from guidance import wptTbl
 import linearizedModels as lm
 import wptGuidance as wg
 import numpy as np

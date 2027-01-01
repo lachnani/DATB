@@ -6,7 +6,7 @@ Created on Wed Mar 19 11:09:44 2025
 """
 
 import numpy as np
-from planning import wptTbl as wt
+from guidance import wptTbl as wt
 from guidance import wptGuidance as wg
 from guidance import linearizedModels as lm
 

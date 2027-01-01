@@ -14,7 +14,7 @@ import numpy as np
 
 from dynamics import formation
 from dynamics import orbit as orb
-from planning import wptTbl as wt
+from guidance import wptTbl as wt
 from navigation import estimator
 
 import flightSoftware

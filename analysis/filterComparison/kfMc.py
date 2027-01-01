@@ -23,7 +23,7 @@ import simulator
 import parser
 from plotting import plotMonteCarlo as pltMC
 import kfMcUtils
-from planning import dvTbl
+from guidance import dvTbl
 
         
 """ 

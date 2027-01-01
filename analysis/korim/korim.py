@@ -24,7 +24,7 @@ from itertools import product, combinations
 import simulator
 import parser
 from dynamics import orbit as orb
-from planning import passiveSafety as ps
+from guidance import passiveSafety as ps
 
         
 """ 

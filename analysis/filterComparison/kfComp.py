@@ -24,7 +24,7 @@ import parser
 from plotting import plotMonteCarlo as pltMC
 from navigation import estimator
 import kfMcUtils
-from planning import dvTbl
+from guidance import dvTbl
 
 """ 
 Runs Kalman Filter Monte Carlo Comparison Simulations

@@ -11,7 +11,7 @@ import time
 
 from dynamics import formation as frm
 from dynamics import orbit as orb
-from planning import passiveSafety as ps
+from guidance import passiveSafety as ps
 from kinematics import kinematicsUtils as uKin
 from navigation import measurements as meas
 from navigation import kalmanFilter
