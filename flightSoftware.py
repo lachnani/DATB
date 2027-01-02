@@ -395,6 +395,7 @@ class Guidance:
         self.indefinitePs = False
         self.operationalPs = False
         self.operationalTimeHorizon = 0 
+        self.othOrbitNum = 0
         
     def cycle(self, tJ2000, nav):
         
@@ -411,6 +412,14 @@ class Guidance:
         # Determine LOS frame
         ku.dcmRic2Los(relPosRectRic, self.dcmRic2Los)
         self.dcmInr2Los = np.matmul(self.dcmRic2Los, dcmInr2Ric)  
+        
+    def passiveSafety(self, nav):
+        # Determine the indefinite passive safety
+        self.indefinitePs = False
+        
+        # Determine the operational passive safety
+        if not self.indefinitePs:
+            self.operationalPs = False
         
     def translationalGuidance(self, nav):
         

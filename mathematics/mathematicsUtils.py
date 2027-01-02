@@ -9,6 +9,7 @@ import numpy as np
 from numpy import linalg as la
 
 def abaT(a, b):
+    # a * b * a^T
     return np.matmul(a,np.matmul(b,np.transpose(a))) 
 
 def rotateVec(dcm, v):
@@ -48,3 +49,8 @@ def checkIntervalIntersection(a,b):
         return False
     else:
         return True
+    
+def arrayRad2Deg(a, rowIdx):
+    # Converts the relevant rows to degrees
+    r, c = a.shape()
+    

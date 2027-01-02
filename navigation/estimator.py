@@ -7,8 +7,8 @@ Created on Fri Jun 19 23:18:57 2026
 
 import numpy as np
 from numpy import linalg as la
-from dynamics import dynamicsUtils as uDyn
-from kinematics import kinematicsUtils as uKin
+from dynamics import dynamicsUtils as dnu
+from kinematics import kinematicsUtils as knu
 from dynamics import ephemerides as eph
 from navigation import measurements
 from navigation import kalmanFilter as kf
@@ -95,8 +95,8 @@ class DualInertialFilter:
         self.dcmInr2Ric = np.zeros((3,3))
         self.dcmInr2DepRic = np.zeros((3,3))
         self.dcmInr2Los = dcmInr2Los
-        uKin.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
-        uKin.dcmInr2Ric(self.deputyPosInr, self.deputyVelInr, self.dcmInr2DepRic)
+        knu.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
+        knu.dcmInr2Ric(self.deputyPosInr, self.deputyVelInr, self.dcmInr2DepRic)
         self.omegaRicWrtInrInInr = np.cross(self.chiefPosInr, self.chiefVelInr) / np.dot(self.chiefPosInr,self.chiefPosInr)
         
         # Initialize sun and moon ephemeris
@@ -111,7 +111,7 @@ class DualInertialFilter:
         # Relative RIC states
         self.relPosRectRic = np.zeros((3,))
         self.relVelRectRic = np.zeros((3,))
-        uKin.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
+        knu.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
         self.relCovRectRic = rotateCov(self.relCovInr, self.dcmInr2Ric, self.omegaRicWrtInrInInr)
         
         # Compute measurement parameters
@@ -244,15 +244,15 @@ class DualInertialFilter:
         self.chiefCovInr = self.P[6:12,6:12]
         self.deputyChiefCrossCovInr  = self.P[0:6,6:12]
         # Inertial to RIC DCMs
-        uKin.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
-        uKin.dcmInr2Ric(self.deputyPosInr, self.deputyVelInr, self.dcmInr2DepRic)
+        knu.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
+        knu.dcmInr2Ric(self.deputyPosInr, self.deputyVelInr, self.dcmInr2DepRic)
         self.omegaRicWrtInrInInr = np.cross(self.chiefPosInr, self.chiefVelInr) / np.dot(self.chiefPosInr,self.chiefPosInr)
         # Relative inertial states
         self.relPosInr = self.deputyPosInr - self.chiefPosInr
         self.relVelInr = self.deputyVelInr - self.chiefVelInr
         self.relCovInr = self.deputyCovInr + self.chiefCovInr - self.deputyChiefCrossCovInr - np.transpose(self.deputyChiefCrossCovInr)
         # Relative RIC states
-        uKin.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
+        knu.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
         self.relCovRectRic = rotateCov(self.relCovInr, self.dcmInr2Ric, self.omegaRicWrtInrInInr)
         # Compute measurement parameters
         self.az, self.el = measurements.calcAzEl(self.chiefPosInr, self.deputyPosInr, self.dcmInr2Los)
@@ -341,8 +341,8 @@ class InertialRelativeFilter:
         self.dcmInr2Ric = np.zeros((3,3))
         self.dcmInr2DepRic = np.zeros((3,3))
         self.dcmInr2Los = dcmInr2Los
-        uKin.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
-        uKin.dcmInr2Ric(self.deputyPosInr, self.deputyVelInr, self.dcmInr2DepRic)
+        knu.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
+        knu.dcmInr2Ric(self.deputyPosInr, self.deputyVelInr, self.dcmInr2DepRic)
         self.omegaRicWrtInrInInr = np.cross(self.chiefPosInr, self.chiefVelInr) / np.dot(self.chiefPosInr,self.chiefPosInr)
         
         # Initialize sun and moon ephemeris
@@ -357,7 +357,7 @@ class InertialRelativeFilter:
         # Relative RIC states
         self.relPosRectRic = np.zeros((3,))
         self.relVelRectRic = np.zeros((3,))
-        uKin.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
+        knu.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
         self.relCovRectRic = rotateCov(self.relCovInr, self.dcmInr2Ric, self.omegaRicWrtInrInInr)
         
         # Compute measurement parameters
@@ -513,11 +513,11 @@ class InertialRelativeFilter:
         # Deputy and Chief cross covariance
         self.deputyChiefCrossCovInr  = self.deputyCovInr - self.P[0:6,6:12]
         # Inertial to RIC DCMs
-        uKin.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
-        uKin.dcmInr2Ric(self.deputyPosInr, self.deputyVelInr, self.dcmInr2DepRic)
+        knu.dcmInr2Ric(self.chiefPosInr, self.chiefVelInr, self.dcmInr2Ric)
+        knu.dcmInr2Ric(self.deputyPosInr, self.deputyVelInr, self.dcmInr2DepRic)
         self.omegaRicWrtInrInInr = np.cross(self.chiefPosInr, self.chiefVelInr) / np.dot(self.chiefPosInr,self.chiefPosInr)
         # Relative RIC states
-        uKin.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
+        knu.rv2ric(self.chiefPosInr, self.chiefVelInr, self.deputyPosInr, self.deputyVelInr, self.relPosRectRic, self.relVelRectRic)
         self.relCovRectRic = rotateCov(self.relCovInr, self.dcmInr2Ric, self.omegaRicWrtInrInInr)
         # Compute measurement parameters
         self.az, self.el = measurements.calcAzEl(self.chiefPosInr, self.deputyPosInr, self.dcmInr2Los)
@@ -544,7 +544,7 @@ def stateUpdateInertial(dt, x, u, pert = None, rMoon = np.zeros(3), rSun = np.ze
             "normalizedArea": 0.0
             }
         
-    uDyn.Orbit_rk4(pert["solarGrav"], pert["lunarGrav"], pert["drag"], pert["jnum"], \
+    dnu.Orbit_rk4(pert["solarGrav"], pert["lunarGrav"], pert["drag"], pert["jnum"], \
                    rMoon, rSun, pert["Cd"], pert["normalizedArea"], \
                    u, dt, r, v)
     return np.concatenate([r, v])
@@ -574,7 +574,7 @@ def stmInertial(dt, x):
     """
     # State transition matrix
     F2 = np.zeros((3,3))
-    uDyn.gravPartial(x[0:3],F2)
+    dnu.gravPartial(x[0:3],F2)
     F = np.block([
             [np.zeros((3,3)),np.eye(3)],
             [F2,np.zeros((3,3))]])
@@ -646,7 +646,7 @@ def initCovFromRic(varRic,r,v):
     
     # Compute RIC frame
     dcmInr2Ric = np.zeros((3,3))
-    uKin.dcmInr2Ric(r, v, dcmInr2Ric)
+    knu.dcmInr2Ric(r, v, dcmInr2Ric)
     omegaRicWrtInrInInr = np.cross(r, v) / np.dot(r, r)
     
     # Correlation coefficient

@@ -12,7 +12,7 @@ import unittest
 import orbit as orb
 import formation as frm
 import numpy as np
-from kinematics import kinematicsUtils as uKin
+from kinematics import kinematicsUtils as knu
 
 
 class TestOrbit(unittest.TestCase):
@@ -41,7 +41,7 @@ class TestOrbit(unittest.TestCase):
         oe2 = self.frm1.deputy.oe
         relPosRectRic = np.zeros((3,))
         relVelRectRic = np.zeros((3,))
-        uKin.rv2ric(self.frm1.chief.r, self.frm1.chief.v, \
+        knu.rv2ric(self.frm1.chief.r, self.frm1.chief.v, \
             self.frm1.deputy.r, self.frm1.deputy.v, relPosRectRic, relVelRectRic)
         
         self.assertAlmostEqual(np.all(oe2-self.state), np.all(self.doe), 4)
@@ -84,24 +84,24 @@ class TestOrbit(unittest.TestCase):
         relVelCurvRic0 = np.array([0,-np.linalg.norm(v)*np.pi/2,0])
         relPosRectRic = np.zeros((3,))
         relVelRectRic = np.zeros((3,))
-        uKin.curvRic2rectRic(r, v, relPosCurvRic0, relVelCurvRic0, relPosRectRic, relVelRectRic)
+        knu.curvRic2rectRic(r, v, relPosCurvRic0, relVelCurvRic0, relPosRectRic, relVelRectRic)
         relPosCurvRic = np.zeros((3,))
         relVelCurvRic = np.zeros((3,))
-        uKin.rectRic2curvRic(r, v, relPosRectRic, relVelRectRic, relPosCurvRic, relVelCurvRic)
+        knu.rectRic2curvRic(r, v, relPosRectRic, relVelRectRic, relPosCurvRic, relVelCurvRic)
         self.assertAlmostEqual(np.all(relPosCurvRic), np.all(relPosCurvRic0))
         self.assertAlmostEqual(np.all(relVelCurvRic), np.all(relVelCurvRic0))
         
         relPosCurvRic0 = np.array([0,0,np.linalg.norm(r)*np.pi/2])
         relVelCurvRic0 = np.array([0,0,0])
-        uKin.curvRic2rectRic(r, v, relPosCurvRic0, relVelCurvRic0, relPosRectRic, relVelRectRic)
-        uKin.rectRic2curvRic(r, v, relPosRectRic, relVelRectRic, relPosCurvRic, relVelCurvRic)
+        knu.curvRic2rectRic(r, v, relPosCurvRic0, relVelCurvRic0, relPosRectRic, relVelRectRic)
+        knu.rectRic2curvRic(r, v, relPosRectRic, relVelRectRic, relPosCurvRic, relVelCurvRic)
         self.assertAlmostEqual(np.all(relPosCurvRic), np.all(relPosCurvRic0))
         self.assertAlmostEqual(np.all(relVelCurvRic), np.all(relVelCurvRic0))
         
         relPosCurvRic0 = np.array([10,0,0])
         relVelCurvRic0 = np.array([0,0,0])
-        uKin.curvRic2rectRic(r, v, relPosCurvRic0, relVelCurvRic0, relPosRectRic, relVelRectRic)
-        uKin.rectRic2curvRic(r, v, relPosRectRic, relVelRectRic, relPosCurvRic, relVelCurvRic)
+        knu.curvRic2rectRic(r, v, relPosCurvRic0, relVelCurvRic0, relPosRectRic, relVelRectRic)
+        knu.rectRic2curvRic(r, v, relPosRectRic, relVelRectRic, relPosCurvRic, relVelCurvRic)
         self.assertAlmostEqual(np.all(relPosCurvRic), np.all(relPosCurvRic0))
         self.assertAlmostEqual(np.all(relVelCurvRic), np.all(relVelCurvRic0))
         
@@ -115,12 +115,12 @@ class TestOrbit(unittest.TestCase):
         relVelRectRic0 = np.array([0.0,0.0,0.0])
         clroe0 = np.array([0.0,0.0,0.0,1000.0,0.0,0.0])
         clroe = np.zeros((6,))
-        uKin.ric2clroe(relPosRectRic0, relVelRectRic0, self.frm1.chief.meanMotion, 0.0, clroe)
+        knu.ric2clroe(relPosRectRic0, relVelRectRic0, self.frm1.chief.meanMotion, 0.0, clroe)
         self.assertAlmostEqual(np.all(clroe), np.all(clroe0))
         
         relPosRectRic = np.zeros((3,))
         relVelRectRic = np.zeros((3,))
-        uKin.clroe2ric(clroe, self.frm1.chief.meanMotion, 0.0, relPosRectRic, relVelRectRic)
+        knu.clroe2ric(clroe, self.frm1.chief.meanMotion, 0.0, relPosRectRic, relVelRectRic)
         self.assertAlmostEqual(np.all(relPosRectRic), np.all(relPosRectRic0))
         self.assertAlmostEqual(np.all(relVelRectRic), np.all(relVelRectRic0))
         
@@ -128,7 +128,7 @@ class TestOrbit(unittest.TestCase):
         clroe0 = np.array([10,0.0,0.0,0.0,0.0,0.0])
         relPosRectRic = np.zeros((3,))
         relVelRectRic = np.zeros((3,))
-        uKin.clroe2ric(clroe0, self.frm1.chief.meanMotion, 0.0, relPosRectRic, relVelRectRic)
+        knu.clroe2ric(clroe0, self.frm1.chief.meanMotion, 0.0, relPosRectRic, relVelRectRic)
         self.assertNotAlmostEqual(relPosRectRic[0], 0.0)
         self.assertAlmostEqual(relPosRectRic[1], 0.0)
         self.assertAlmostEqual(relPosRectRic[2], 0.0)

@@ -14,7 +14,7 @@ from numpy import random as rand
 import estimator as est
 from dynamics import orbit as orb
 from dynamics import formation
-from kinematics import kinematicsUtils as uKin
+from kinematics import kinematicsUtils as knu
 import measurements as meas
 import kalmanFilter as kf
 
@@ -110,14 +110,14 @@ class TestEstimator(unittest.TestCase):
         vc = np.zeros((3,))
         oec = np.array([42000.,0.,0.002,0.,0.,0.])
         meanMotion = np.sqrt(orb.MU_EARTH/oec[0]**3)
-        uKin.oe2rv(orb.MU_EARTH, oec, rc, vc)
+        knu.oe2rv(orb.MU_EARTH, oec, rc, vc)
         P0 = np.block([
             [0.030**2*np.eye(3),np.zeros((3,3))],
             [np.zeros((3,3)),3.6e-6**2*np.eye(3)]])
         clroe = np.array([0.,0.,0.01,10.,0.,0.]) # Drifting co-elliptic
         relPosRic = np.zeros((3,))
         relVelRic = np.zeros((3,))
-        uKin.clroe2ric(clroe, meanMotion, 0, relPosRic, relVelRic)
+        knu.clroe2ric(clroe, meanMotion, 0, relPosRic, relVelRic)
         rd, vd = formation.ric2rv(rc, vc, relPosRic, relVelRic)
         procVar = 0.06e-6*np.eye(3)
         dvVar = 3e-6
@@ -127,7 +127,7 @@ class TestEstimator(unittest.TestCase):
         chief = orb.Orbit(tJ2000, oec, stateType = "STATE_KEPEL", pert = None, settings = None)
         frm = formation.Formation(chief, None, clroe, frmType = "FORMATION_CHIEF_ANCHOR",
                                   relStateType = "RELSTATE_RECT_CLROE", pert = None, settings = None)
-        uKin.dcmRic2Los(frm.relPosRectRic, frm.dcmRic2Los)
+        knu.dcmRic2Los(frm.relPosRectRic, frm.dcmRic2Los)
         frm.dcmInr2Los = np.matmul(frm.dcmRic2Los,frm.dcmInr2Ric)
         
         ### Initialize DIF class
@@ -152,8 +152,8 @@ class TestEstimator(unittest.TestCase):
         ### Verfify DIF performance
         dif_oec = oec.copy()
         dif_clroe = clroe.copy()
-        uKin.rv2oe(orb.MU_EARTH, dif.chiefPosInr, dif.chiefVelInr, dif_oec)
-        uKin.ric2clroe(dif.relPosRectRic, dif.relVelRectRic, meanMotion, 0, dif_clroe)
+        knu.rv2oe(orb.MU_EARTH, dif.chiefPosInr, dif.chiefVelInr, dif_oec)
+        knu.ric2clroe(dif.relPosRectRic, dif.relVelRectRic, meanMotion, 0, dif_clroe)
         dif_P1 = dif.P.copy()
         # Time is synched
         self.assertEqual(dif.tJ2000, tf)
@@ -170,8 +170,8 @@ class TestEstimator(unittest.TestCase):
         ### Verfify IRF performance
         irf_oec = oec.copy()
         irf_clroe = clroe.copy()
-        uKin.rv2oe(orb.MU_EARTH, irf.chiefPosInr, irf.chiefVelInr, irf_oec)
-        uKin.ric2clroe(irf.relPosRectRic, irf.relVelRectRic, meanMotion, 0, irf_clroe)
+        knu.rv2oe(orb.MU_EARTH, irf.chiefPosInr, irf.chiefVelInr, irf_oec)
+        knu.ric2clroe(irf.relPosRectRic, irf.relVelRectRic, meanMotion, 0, irf_clroe)
         irf_P1 = irf.P.copy()
         # Time is synched
         self.assertEqual(irf.tJ2000, tf)
@@ -253,14 +253,14 @@ class TestEstimator(unittest.TestCase):
         vc = np.zeros((3,))
         oec = np.array([42000.,0.,0.002,0.,0.,0.])
         meanMotion = np.sqrt(orb.MU_EARTH/oec[0]**3)
-        uKin.oe2rv(orb.MU_EARTH, oec, rc, vc)
+        knu.oe2rv(orb.MU_EARTH, oec, rc, vc)
         P0 = np.block([
             [0.030**2*np.eye(3),np.zeros((3,3))],
             [np.zeros((3,3)),3.6e-6**2*np.eye(3)]])
         clroe = np.array([0.,0.,0.01,10.,0.,0.]) # Drifting co-elliptic
         relPosRic = np.zeros((3,))
         relVelRic = np.zeros((3,))
-        uKin.clroe2ric(clroe, meanMotion, 0, relPosRic, relVelRic)
+        knu.clroe2ric(clroe, meanMotion, 0, relPosRic, relVelRic)
         rd, vd = formation.ric2rv(rc, vc, relPosRic, relVelRic)
         procVar = 0.06e-6*np.eye(3)
         dvVar = 3e-6
@@ -270,7 +270,7 @@ class TestEstimator(unittest.TestCase):
         chief = orb.Orbit(tJ2000, oec, stateType = "STATE_KEPEL", pert = None, settings = None)
         frm = formation.Formation(chief, None, clroe, frmType = "FORMATION_CHIEF_ANCHOR",
                                   relStateType = "RELSTATE_RECT_CLROE", pert = None, settings = None)
-        uKin.dcmRic2Los(frm.relPosRectRic, frm.dcmRic2Los)
+        knu.dcmRic2Los(frm.relPosRectRic, frm.dcmRic2Los)
         frm.dcmInr2Los = np.matmul(frm.dcmRic2Los,frm.dcmInr2Ric)
         
         ### Initialize RD-IRF class
@@ -289,8 +289,8 @@ class TestEstimator(unittest.TestCase):
         ### Verfify D-IRF performance
         rdirf_oec = oec.copy()
         rdirf_clroe = clroe.copy()
-        uKin.rv2oe(orb.MU_EARTH, rdirf.chiefPosInr, rdirf.chiefVelInr, rdirf_oec)
-        uKin.ric2clroe(rdirf.relPosRectRic, rdirf.relVelRectRic, meanMotion, 0, rdirf_clroe)
+        knu.rv2oe(orb.MU_EARTH, rdirf.chiefPosInr, rdirf.chiefVelInr, rdirf_oec)
+        knu.ric2clroe(rdirf.relPosRectRic, rdirf.relVelRectRic, meanMotion, 0, rdirf_clroe)
         rdirf_P1 = rdirf.P.copy()
         # Time is synched
         self.assertEqual(rdirf.tJ2000, tf)
@@ -332,14 +332,14 @@ class TestEstimator(unittest.TestCase):
         vc = np.zeros((3,))
         oec = np.array([42000.,0.,0.002,0.,0.,0.])
         meanMotion = np.sqrt(orb.MU_EARTH/oec[0]**3)
-        uKin.oe2rv(orb.MU_EARTH, oec, rc, vc)
+        knu.oe2rv(orb.MU_EARTH, oec, rc, vc)
         P0 = np.block([
             [0.030**2*np.eye(3),np.zeros((3,3))],
             [np.zeros((3,3)),3.6e-6**2*np.eye(3)]])
         clroe = np.array([0.,0.,0.01,10.,0.,0.]) # Drifting co-elliptic
         relPosRic = np.zeros((3,))
         relVelRic = np.zeros((3,))
-        uKin.clroe2ric(clroe, meanMotion, 0, relPosRic, relVelRic)
+        knu.clroe2ric(clroe, meanMotion, 0, relPosRic, relVelRic)
         rd, vd = formation.ric2rv(rc, vc, relPosRic, relVelRic)
         procVar = 0.06e-6*np.eye(3)
         dvVar = 3e-6
@@ -349,7 +349,7 @@ class TestEstimator(unittest.TestCase):
         chief = orb.Orbit(tJ2000, oec, stateType = "STATE_KEPEL", pert = None, settings = None)
         frm = formation.Formation(chief, None, clroe, frmType = "FORMATION_CHIEF_ANCHOR",
                                   relStateType = "RELSTATE_RECT_CLROE", pert = None, settings = None)
-        uKin.dcmRic2Los(frm.relPosRectRic, frm.dcmRic2Los)
+        knu.dcmRic2Los(frm.relPosRectRic, frm.dcmRic2Los)
         frm.dcmInr2Los = np.matmul(frm.dcmRic2Los,frm.dcmInr2Ric)
         
         ### Initialize CD-DIF class
@@ -368,8 +368,8 @@ class TestEstimator(unittest.TestCase):
         ### Verfify D-IRF performance
         cddif_oec = oec.copy()
         cddif_clroe = clroe.copy()
-        uKin.rv2oe(orb.MU_EARTH, cddif.chiefPosInr, cddif.chiefVelInr, cddif_oec)
-        uKin.ric2clroe(cddif.relPosRectRic, cddif.relVelRectRic, meanMotion, 0, cddif_clroe)
+        knu.rv2oe(orb.MU_EARTH, cddif.chiefPosInr, cddif.chiefVelInr, cddif_oec)
+        knu.ric2clroe(cddif.relPosRectRic, cddif.relVelRectRic, meanMotion, 0, cddif_clroe)
         cddif_P1 = cddif.P.copy()
         # Time is synched
         self.assertEqual(cddif.tJ2000, tf)

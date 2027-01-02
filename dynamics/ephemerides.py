@@ -11,7 +11,7 @@ ephemerides.py contains:
 
 # import required modules:
 import numpy as np
-from dynamics import dynamicsUtils as uDyn
+from dynamics import dynamicsUtils as dnu
 
 
 class SunEphemeris:
@@ -27,13 +27,13 @@ class SunEphemeris:
         # Compute position relative to the Earth
         self.rUnit = np.zeros((3,))
         self.r = np.zeros((3,))
-        uDyn.sunEph(self.tJ2000, self.rUnit, self.r)
+        dnu.sunEph(self.tJ2000, self.rUnit, self.r)
         
     def update(self,tJ2000):
         self.tJ2000 = tJ2000
         
         # Compute position relative to the Earth
-        uDyn.sunEph(self.tJ2000, self.rUnit, self.r)
+        dnu.sunEph(self.tJ2000, self.rUnit, self.r)
         
         
 class MoonEphemeris:
@@ -49,11 +49,11 @@ class MoonEphemeris:
         # Compute position relative to the Earth
         self.rUnit = np.zeros((3,))
         self.r = np.zeros((3,))
-        uDyn.moonEph(self.tJ2000, self.rUnit, self.r)
+        dnu.moonEph(self.tJ2000, self.rUnit, self.r)
         
     def update(self,tJ2000):
         self.tJ2000 = tJ2000
         
         # Compute position relative to the Earth
-        uDyn.moonEph(self.tJ2000, self.rUnit, self.r)
+        dnu.moonEph(self.tJ2000, self.rUnit, self.r)
         

@@ -22,4 +22,4 @@ __pycache__/
 **/log
 
 # Spyder project
-**/.spyproject
+/.spyproject/

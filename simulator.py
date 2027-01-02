@@ -12,7 +12,7 @@ import time
 from dynamics import formation as frm
 from dynamics import orbit as orb
 from guidance import passiveSafety as ps
-from kinematics import kinematicsUtils as uKin
+from kinematics import kinematicsUtils as knu
 from navigation import measurements as meas
 from navigation import kalmanFilter
 from navigation import estimator
